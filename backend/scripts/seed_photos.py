@@ -7,7 +7,12 @@ Reads data/synthetic/photos.json and, for every photo marked usable:
 - inserts a row into the `media` table (id = menu-<menu_item_id>, source = "upload"),
   so it shows up in GET /media and is served by GET /media/files/<name>,
 - inserts (menu_item_id -> media_id, publishable) into the `menu_photos` table.
-  publishable is 0 unless photos.json says the café owns the photo, so the publisher can refuse it.
+  publishable mirrors photos.json (team-confirmed rights). Nothing in app/ reads it yet;
+  it is there so the publisher (P6) can check it.
+
+These are the synthetic café's product photos: the synthetic menu items were created from them,
+so P4 may use them as owner photos of Café Morgenrot. For a real café, replace them with the
+owner's photos.
 
 Idempotent: running it twice replaces the same rows. Photos marked "usable": false
 (e.g. watermarked) are skipped and removed from the DB if an earlier run added them.

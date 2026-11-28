@@ -32,6 +32,7 @@ API = "http://localhost:8000"
 PLATFORM_DE = {"instagram": "Instagram", "facebook": "Facebook"}
 API_DOWN = "Ich erreiche gerade den Server nicht. Bitte versuch es gleich nochmal."
 NOT_OWNER = "Dieser Bot ist mit einem anderen Café-Konto verbunden."
+NOT_LINKED = "Bitte schick mir zuerst /start, damit ich weiß, dass du das Café bist."
 log = logging.getLogger("telegram_bot")
 
 
@@ -39,7 +40,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     chat_id = update.effective_chat.id
     try:
         async with httpx.AsyncClient(timeout=10) as http:
-            settings = (await http.get(f"{API}/settings")).json()
+            got = await http.get(f"{API}/settings")
+            got.raise_for_status()
+            settings = got.json()
             linked = settings["nudge"].get("telegram_chat_id")
             if linked not in (None, chat_id):
                 log.warning("/start from chat %s refused, bot is linked to another chat", chat_id)
@@ -56,22 +59,25 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     )
 
 
-async def is_owner(chat_id: int) -> bool:
-    """Only the chat linked via /start may create suggestions or post."""
+async def owner_refusal(chat_id: int) -> str | None:
+    """None if `chat_id` is the chat linked via /start, else the German reason to refuse."""
     async with httpx.AsyncClient(timeout=10) as http:
         r = await http.get(f"{API}/settings")
         r.raise_for_status()
-    return r.json()["nudge"].get("telegram_chat_id") == chat_id
+    linked = r.json()["nudge"].get("telegram_chat_id")
+    if linked is None:
+        return NOT_LINKED
+    return None if linked == chat_id else NOT_OWNER
 
 
 async def photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     try:
-        owner = await is_owner(update.effective_chat.id)
+        refusal = await owner_refusal(update.effective_chat.id)
     except httpx.HTTPError:
         await update.message.reply_text(API_DOWN)
         return
-    if not owner:
-        await update.message.reply_text(NOT_OWNER)
+    if refusal:
+        await update.message.reply_text(refusal)
         return
     await update.message.reply_text("Danke! Ich schreibe dir ein paar Vorschläge, einen Moment …")
     file = await update.message.photo[-1].get_file()
@@ -125,19 +131,21 @@ async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     suggestion_id = query.data.removeprefix(POST_CALLBACK_PREFIX)
     try:
-        owner = await is_owner(update.effective_chat.id)
+        refusal = await owner_refusal(update.effective_chat.id)
     except httpx.HTTPError:
         await query.answer(API_DOWN, show_alert=True)
         return
-    if not owner:
-        await query.answer(NOT_OWNER, show_alert=True)
+    if refusal:
+        await query.answer(refusal, show_alert=True)
         return
     await query.answer("Wird gepostet …")
     # Remove the button first so a double tap can't post twice.
     await query.edit_message_reply_markup(reply_markup=None)
     try:
         async with httpx.AsyncClient(timeout=120) as http:
-            settings = (await http.get(f"{API}/settings")).json()
+            got = await http.get(f"{API}/settings")
+            got.raise_for_status()
+            settings = got.json()
             res = await http.post(
                 f"{API}/posts", json={"suggestion_ids": [suggestion_id], "platforms": settings["platforms"]}
             )
@@ -152,6 +160,7 @@ async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # URLs contain the bot token
     token = get_config().telegram_bot_token
     if not token:
         raise SystemExit("TELEGRAM_BOT_TOKEN is not set in .env")

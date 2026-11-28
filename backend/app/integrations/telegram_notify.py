@@ -17,6 +17,9 @@ from app.config import get_config
 from app.schemas import Settings, Suggestion
 
 log = logging.getLogger("telegram_notify")
+# Bot API URLs contain the token (/bot<TOKEN>/...). httpx logs every URL at INFO,
+# so keep httpx at WARNING in every process that imports this module (API and bot).
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 PHOTO_CAPTION_LIMIT = 1024  # Telegram limit for photo captions
 POST_CALLBACK_PREFIX = "post:"

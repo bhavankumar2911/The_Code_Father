@@ -80,7 +80,7 @@ def sales_items(day: date) -> list[ContextItem]:
             title=f"Langsam verkaufend: {names.get(item, item)}",
             summary=f"{label}{names.get(item, item)} nur {qty} Mal in {WINDOW_DAYS} Tagen verkauft.",
             relevance_hint="Kandidat für einen Post, der das Produkt bekannter macht.",
-            tags=["slow-mover", category.get(item, "")],
+            tags=["slow-mover"] + ([category[item]] if item in category else []),
         ))
 
     # An item launched during the previous week would always look like a riser, so skip it.
@@ -101,7 +101,7 @@ def sales_items(day: date) -> list[ContextItem]:
             summary=f"{label}{names.get(item, item)} {qty} Mal verkauft, "
                     f"{round((ratio - 1) * 100)} % mehr als in der Woche davor.",
             relevance_hint="Das Produkt läuft gerade an. Ein Post kann den Schwung verstärken.",
-            tags=["trend", category.get(item, "")],
+            tags=["trend"] + ([category[item]] if item in category else []),
         ))
 
     per_day: dict[date, int] = defaultdict(int)
