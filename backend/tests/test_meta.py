@@ -107,3 +107,9 @@ async def test_fetch_comments_and_reply(real_mode, monkeypatch):
     comments = await meta.fetch_comments("m1", "instagram", "post-1")
     assert [(c.id, c.author, c.text) for c in comments] == [("k1", "lena", "Schön!")]
     assert await meta.reply_to_comment("k1", "instagram", "Danke!") == "r1"
+
+
+async def test_unexpected_body_is_a_meta_error(real_mode, monkeypatch):
+    _fake_graph(monkeypatch, {("POST", "ig1/media"): (200, ["not", "a", "dict"])}, [])
+    with pytest.raises(meta.MetaError, match="keine ID"):
+        await meta.publish(_suggestion(), "instagram")

@@ -22,6 +22,7 @@ from app.config import Config, get_config
 from app.schemas import Comment, Platform, Suggestion
 
 log = logging.getLogger("meta")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # request URLs contain the access token
 
 GRAPH_HOST = "https://graph.facebook.com"
 HTTP_TIMEOUT = 30.0
@@ -79,12 +80,22 @@ async def _graph(
         body = response.json()
     except ValueError:
         body = {}
+    if not isinstance(body, dict):
+        body = {}
     if response.status_code >= 400 or "error" in body:
-        err = body.get("error", {}) if isinstance(body, dict) else {}
+        err = body.get("error", {})
         message = err.get("message") or f"HTTP {response.status_code}"
         log.warning("Graph call %s %s failed: %s", method, path, message)
         raise MetaError(f"Meta-Fehler: {message}")
     return body
+
+
+def _id(body: dict) -> str:
+    """The id Meta returned, or a MetaError that says what came back."""
+    value = body.get("id")
+    if not value:
+        raise MetaError("Meta hat keine ID zurückgegeben.")
+    return str(value)
 
 
 async def _publish_instagram(client: httpx.AsyncClient, cfg: Config, s: Suggestion) -> PublishResult:
@@ -92,7 +103,7 @@ async def _publish_instagram(client: httpx.AsyncClient, cfg: Config, s: Suggesti
         client, cfg, "POST", f"{cfg.meta_ig_user_id}/media",
         {"image_url": public_image_url(s), "caption": build_caption(s)},
     )
-    creation_id = container["id"]
+    creation_id = _id(container)
     for _ in range(CONTAINER_POLLS):
         status = await _graph(client, cfg, "GET", creation_id, {"fields": "status_code"})
         code = status.get("status_code")
@@ -105,7 +116,7 @@ async def _publish_instagram(client: httpx.AsyncClient, cfg: Config, s: Suggesti
         raise MetaError("Instagram hat das Bild nicht rechtzeitig verarbeitet.")
     published = await _graph(client, cfg, "POST", f"{cfg.meta_ig_user_id}/media_publish",
                              {"creation_id": creation_id})
-    media_id = published["id"]
+    media_id = _id(published)
     permalink = None
     try:
         permalink = (await _graph(client, cfg, "GET", media_id, {"fields": "permalink"})).get("permalink")
@@ -119,7 +130,7 @@ async def _publish_facebook(client: httpx.AsyncClient, cfg: Config, s: Suggestio
         client, cfg, "POST", f"{cfg.meta_page_id}/photos",
         {"url": public_image_url(s), "caption": build_caption(s)},
     )
-    post_id = photo.get("post_id") or photo["id"]
+    post_id = photo.get("post_id") or _id(photo)
     permalink = None
     try:
         permalink = (await _graph(client, cfg, "GET", post_id, {"fields": "permalink_url"})).get("permalink_url")
@@ -170,4 +181,4 @@ async def reply_to_comment(comment_id: str, platform: Platform, text: str) -> st
     path = f"{comment_id}/replies" if platform == "instagram" else f"{comment_id}/comments"
     async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
         body = await _graph(client, cfg, "POST", path, {"message": text})
-    return body["id"]
+    return _id(body)

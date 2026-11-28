@@ -15,11 +15,11 @@ from app import db
 from app.config import FIXTURES_DIR, get_config
 from app.integrations import meta
 from app.llm import generator
-from app.routers.suggestions import _load_suggestion
 from app.schemas import Comment, Post, ReplyRequest
 
 router = APIRouter(tags=["comments"])
 log = logging.getLogger("comments")
+_replying: set[str] = set()  # comment ids with a reply in flight, so two clicks cannot send twice
 
 
 def _fixture_comments() -> list[Comment]:
@@ -50,7 +50,8 @@ def _published_posts() -> list[Post]:
 
 async def _draft(comment: Comment, post: Post) -> str | None:
     try:
-        caption = _load_suggestion(post.suggestion_id).caption_de
+        suggestion = db.get_suggestion(post.suggestion_id)
+        caption = suggestion.caption_de if suggestion else ""
         return await generator.draft_comment_reply(comment.text, caption)
     except NotImplementedError:
         return None
@@ -71,10 +72,11 @@ async def list_comments() -> list[Comment]:
             log.warning("Skipping comments of post %s: %s", post.id, e)
             continue
         for comment in fetched:
-            if comment.id in stored:
+            known = stored.get(comment.id)
+            if known and (known.drafted_reply or known.replied):
                 continue
             drafted = await _draft(comment, post)
-            stored[comment.id] = comment.model_copy(update={"drafted_reply": drafted})
+            stored[comment.id] = (known or comment).model_copy(update={"drafted_reply": drafted})
             _save(stored[comment.id])
     return sorted(stored.values(), key=lambda c: c.created_at, reverse=True)
 
@@ -92,10 +94,15 @@ async def reply(comment_id: str, req: ReplyRequest) -> Comment:
         raise HTTPException(404, "Kommentar nicht gefunden.")
     if comment.replied:
         raise HTTPException(409, "Auf diesen Kommentar wurde schon geantwortet.")
+    if comment_id in _replying:
+        raise HTTPException(409, "Die Antwort wird gerade gesendet.")
+    _replying.add(comment_id)
     try:
         await meta.reply_to_comment(comment.id, comment.platform, req.text)
     except meta.MetaError as e:
         raise HTTPException(502, str(e)) from e
+    finally:
+        _replying.discard(comment_id)
     sent = comment.model_copy(update={"drafted_reply": req.text, "replied": True})
     _save(sent)
     return sent
