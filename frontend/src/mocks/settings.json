@@ -1,14 +1,31 @@
 {
   "suggestion_count": 3,
-  "posting_days": ["tue", "thu", "sat"],
+  "posting_days": [
+    "tue",
+    "thu",
+    "sat"
+  ],
   "posting_time": null,
-  "platforms": ["instagram", "facebook"],
+  "platforms": [
+    "instagram",
+    "facebook"
+  ],
   "nudge": {
     "enabled": true,
     "time": "09:00:00",
-    "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
-    "message": "Neuer Kuchen heute? Schick mir ein Foto. 📸",
-    "telegram_chat_id": null
+    "days": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "message": "Any new cake today? Send me a photo. 📸",
+    "telegram_chat_id": null,
+    "times_per_day": 2,
+    "interval_hours": 4
   },
   "language": "de"
 }

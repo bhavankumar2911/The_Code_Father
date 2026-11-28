@@ -23,14 +23,13 @@ from app.config import get_config
 POST_SIZE = (1080, 1350)
 # Portrait size every GPT image model accepts; cropped to 4:5 afterwards.
 OPENAI_SIZE = "1024x1536"
-OPENAI_QUALITY = "medium"
 OPENAI_TIMEOUT_S = 90.0
 
 _KEEP_CENTRED = "Keep all text well inside the frame, away from the top and bottom edges."
 _EDIT_PROMPT = (
     "Turn this photo from our café into an Instagram poster. Keep the food or drink exactly as it is: "
     "do not add, remove or change any product. You may improve light and framing. "
-    "Add this German headline in clean, legible type: \"{headline}\". "
+    "Add this English headline in clean, legible type: \"{headline}\". "
     f"No other text, no prices, no logos. {_KEEP_CENTRED}"
 )
 _MOOD_PROMPT = (
@@ -96,7 +95,7 @@ async def edit_owner_photo(photo_path: Path, headline: str) -> str:
             image=("photo.jpg", buf.getvalue(), "image/jpeg"),
             prompt=_EDIT_PROMPT.format(headline=headline),
             size=OPENAI_SIZE,
-            quality=OPENAI_QUALITY,
+            quality=get_config().openai_image_quality,
             output_format="jpeg",
         )
     except Exception as e:
@@ -111,7 +110,7 @@ async def generate_mood_image(prompt: str) -> str:
             model=model,
             prompt=_MOOD_PROMPT.format(prompt=prompt),
             size=OPENAI_SIZE,
-            quality=OPENAI_QUALITY,
+            quality=get_config().openai_image_quality,
             output_format="jpeg",
         )
     except Exception as e:

@@ -282,7 +282,7 @@ async def revise(current: Suggestion, instruction: str, regenerate_image: bool) 
 
 
 async def draft_comment_reply(comment_text: str, post_caption: str) -> str:
-    """German reply draft for an IG/FB comment. Used by Team C (P6).
+    """English reply draft for an IG/FB comment. Used by Team C (P6).
 
     Raises ClaudeError when Claude is unavailable: leave Comment.drafted_reply as None then.
     """

@@ -1,9 +1,10 @@
+import { PageHeader } from "@/components/PageHeader";
 import { SuggestionsBoard } from "@/components/SuggestionsBoard";
 
 export default function TodayPage() {
   return (
     <>
-      <h1 className="px-4 pt-4 text-xl font-semibold">Vorschläge für heute</h1>
+      <PageHeader title="Today’s ideas" subtitle="Pick what to post, tweak the wording, then publish." />
       <SuggestionsBoard />
     </>
   );

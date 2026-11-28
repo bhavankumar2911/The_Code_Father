@@ -2,93 +2,98 @@
 
 The grounding rule is the anti-slop rule for generated content: a caption may only
 state facts (products, prices, times, events, offers) that appear in the context.
+
+All prompts and all generated text are in English. The context, menu item names and the
+owner's voice samples may still be German; the model keeps the names and writes in English.
 """
 
 from datetime import date
 
 from app.schemas import CafeProfile
 
-WEEKDAYS_DE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 GROUNDING_RULES = """\
-Regeln für jeden Text:
-- Schreibe auf Deutsch, kurz, warm, in der Stimme der Beispiele. Keine Floskeln, keine Superlative.
-- Nenne nur Fakten, die im Kontext stehen: Produkte, Preise, Uhrzeiten, Termine, Angebote.
-  Erfinde keine Rabatte, keine Öffnungszeiten, keine Zutaten, keine Entfernungen.
-- Was auf einem Foto des Inhabers zu sehen ist, darfst du beschreiben. Rate nicht, was es genau ist,
-  wenn es nicht eindeutig ist.
-- Wenn eine Information fehlt, lass sie weg statt sie zu raten.
-- Höchstens 10 Hashtags: lokale, thematische und die Basis-Hashtags des Cafés.
+Rules for every text:
+- Write in English, short and warm, in the owner's voice from the examples. The examples may be in
+  German: copy their tone and style, not their language. Keep menu item and place names as they appear
+  in the context (for example "Zimtschnecke", "Gostenhof"). No filler phrases, no superlatives.
+- State only facts that are in the context: products, prices, times, dates, events, offers.
+  Do not invent discounts, opening hours, ingredients or distances.
+- You may describe what is visible in an owner's photo. Do not guess what something is if it is not
+  clear.
+- If a piece of information is missing, leave it out instead of guessing.
+- At most 10 hashtags: local ones, topical ones, and the café's base hashtags.
 """
 
 IMAGE_RULES = """\
-Bilder:
-- Echte Produkte (Kuchen, Getränke, Gerichte) zeigst du nur mit einem Foto des Inhabers:
-  image.kind = "owner_photo" und image.photo_id = die id des passenden Fotos.
-- image.kind = "mood" nur für Stimmung und Atmosphäre (Regen am Fenster, Lichterketten, Altstadt),
-  nie für ein Produkt. Dann image.mood_prompt = kurze englische Bildbeschreibung ohne Essen, Getränke,
-  Text, Logos oder erkennbare Personen.
-- Jedes Foto höchstens einmal pro Antwort verwenden. Gibt es keine Fotos, nimm "mood".
-- image.headline = 2 bis 5 Wörter auf Deutsch für das Poster, nur Fakten aus Kontext oder Caption.
+Images:
+- Real products (cakes, drinks, dishes) are only shown with one of the owner's photos:
+  image.kind = "owner_photo" and image.photo_id = the id of the matching photo.
+- image.kind = "mood" only for mood and atmosphere (rain on the window, fairy lights, old town),
+  never for a product. Then image.mood_prompt = a short English image description without food, drinks,
+  text, logos or recognisable people.
+- Use each photo at most once per answer. If there are no photos, use "mood".
+- image.headline = 2 to 5 words in English for the poster, only facts from the context or the caption.
 """
 
 
 def system_prompt(cafe: CafeProfile) -> str:
     samples = "\n".join(f"- {s}" for s in cafe.voice_samples)
     return (
-        f"Du schreibst Social-Media-Posts (Instagram und Facebook) für {cafe.name} in {cafe.city}.\n"
-        f"Über das Café: {cafe.description}\n\n"
-        f"So klingt der Inhaber (Stil übernehmen, Inhalte nicht kopieren):\n{samples}\n\n"
-        f"Basis-Hashtags: {' '.join(cafe.base_hashtags)}\n\n"
+        f"You write social media posts (Instagram and Facebook) for {cafe.name} in {cafe.city}.\n"
+        f"About the café: {cafe.description}\n\n"
+        f"This is how the owner sounds (copy the style, not the content):\n{samples}\n\n"
+        f"Base hashtags: {' '.join(cafe.base_hashtags)}\n\n"
         f"{GROUNDING_RULES}"
     )
 
 
 def _day_line(day: date) -> str:
-    return f"Heute ist {WEEKDAYS_DE[day.weekday()]}, {day.strftime('%d.%m.%Y')}."
+    return f"Today is {WEEKDAYS[day.weekday()]}, {day.strftime('%d %B %Y')}."
 
 
 def suggestions_prompt(day: date, context_json: str, count: int, photo_ids: list[str]) -> str:
-    photos = ", ".join(photo_ids) if photo_ids else "keine"
+    photos = ", ".join(photo_ids) if photo_ids else "none"
     return (
         f"{_day_line(day)}\n\n"
-        f"Kontext für heute (JSON):\n{context_json}\n\n"
-        f"Fotos des Inhabers (oben angehängt, id jeweils davor): {photos}\n\n"
-        f"Erstelle genau {count} Post-Vorschläge mit klar unterschiedlichen Ideen: "
-        "keine zwei Vorschläge zum selben Produkt oder Anlass.\n"
-        "Jeder Vorschlag braucht:\n"
-        "- idea: kurze Überschrift für den Inhaber\n"
-        "- caption_de: die Caption, 1 bis 3 kurze Sätze, ohne Hashtags\n"
-        "- hashtags: höchstens 10, jeweils mit #\n"
-        "- recommended_time: beste Uhrzeit zum Posten heute (HH:MM:SS)\n"
-        "- rationale: ein Satz, warum dieser Post heute passt\n"
-        "- context_refs: die Kontext-Einträge, auf denen der Post beruht, exakt im Format "
-        "'quelle:titel' (quelle = Schlüssel in components, titel = title des Eintrags)\n"
-        "- image: siehe Bildregeln\n\n"
+        f"Context for today (JSON):\n{context_json}\n\n"
+        f"The owner's photos (attached above, each preceded by its id): {photos}\n\n"
+        f"Create exactly {count} post suggestions with clearly different ideas: "
+        "no two suggestions about the same product or occasion.\n"
+        "Each suggestion needs:\n"
+        "- idea: a short headline for the owner\n"
+        "- caption_de: the caption in English, 1 to 3 short sentences, without hashtags\n"
+        "- hashtags: at most 10, each starting with #\n"
+        "- recommended_time: the best time to post today (HH:MM:SS)\n"
+        "- rationale: one sentence on why this post fits today\n"
+        "- context_refs: the context entries the post is based on, exactly in the format "
+        "'source:title' (source = key in components, title = the entry's title)\n"
+        "- image: see the image rules\n\n"
         f"{IMAGE_RULES}"
     )
 
 
 def revise_prompt(day: date, context_json: str, current_json: str, instruction: str, photo_ids: list[str]) -> str:
-    photos = ", ".join(photo_ids) if photo_ids else "keine"
+    photos = ", ".join(photo_ids) if photo_ids else "none"
     return (
         f"{_day_line(day)}\n\n"
-        f"Kontext für heute (JSON):\n{context_json}\n\n"
-        f"Fotos des Inhabers (oben angehängt, id jeweils davor): {photos}\n\n"
-        f"Aktueller Vorschlag (JSON):\n{current_json}\n\n"
-        f"Änderungswunsch des Inhabers: {instruction}\n\n"
-        "Überarbeite den Vorschlag entsprechend. Behalte alles bei, was nicht geändert werden soll. "
-        "Auch der Änderungswunsch erlaubt keine erfundenen Fakten: Was nicht im Kontext steht, lässt du weg. "
-        "context_refs exakt im Format 'quelle:titel'.\n\n"
+        f"Context for today (JSON):\n{context_json}\n\n"
+        f"The owner's photos (attached above, each preceded by its id): {photos}\n\n"
+        f"Current suggestion (JSON):\n{current_json}\n\n"
+        f"The owner's change request: {instruction}\n\n"
+        "Revise the suggestion accordingly and write it in English. Keep everything that should not change. "
+        "The change request does not allow invented facts either: anything that is not in the context stays out. "
+        "context_refs exactly in the format 'source:title'.\n\n"
         f"{IMAGE_RULES}"
     )
 
 
 def comment_reply_prompt(comment_text: str, post_caption: str) -> str:
     return (
-        f"Post: {post_caption}\n\nKommentar: {comment_text}\n\n"
-        "Schreibe eine kurze, freundliche Antwort im Namen des Cafés (1 bis 2 Sätze). "
-        "Versprich nichts und nenne keine Fakten, die nicht im Post stehen. "
-        "Bei Fragen, die der Post nicht beantwortet, lade freundlich zum Vorbeikommen oder zu einer "
-        "Direktnachricht ein."
+        f"Post: {post_caption}\n\nComment: {comment_text}\n\n"
+        "Write a short, friendly reply on behalf of the café, in English (1 to 2 sentences). "
+        "Do not promise anything and do not state facts that are not in the post. "
+        "For questions the post does not answer, kindly invite the person to drop by or to send a "
+        "direct message."
     )
