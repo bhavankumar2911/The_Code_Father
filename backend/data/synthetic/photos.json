@@ -1,0 +1,126 @@
+{
+  "synthetic": true,
+  "note": "Demo-Fotos aus menu_images/, Herkunft und Rechte ungeklärt. Keine Fotos des Cafés. Vor echtem Posten durch Fotos des Inhabers ersetzen.",
+  "photos": [
+    {
+      "file": "schokotorte.jpg",
+      "menu_item_id": "schokotorte",
+      "description": "Stück Schokoladentorte auf Teller mit Gabel",
+      "original": "menu_images/image copy 10.png",
+      "usable": true
+    },
+    {
+      "file": "kaesekuchen.jpg",
+      "menu_item_id": "kaesekuchen",
+      "description": "Gebackener Käsekuchen ohne Boden, angeschnitten",
+      "original": "menu_images/image copy 11.png",
+      "usable": true
+    },
+    {
+      "file": "heidelbeer-streusel.jpg",
+      "menu_item_id": "heidelbeer-streusel",
+      "description": "Stück Heidelbeer-Streuselkuchen",
+      "original": "menu_images/image copy 12.png",
+      "usable": true
+    },
+    {
+      "file": "erdbeerkuchen.jpg",
+      "menu_item_id": "erdbeerkuchen",
+      "description": "Stück Erdbeerkuchen mit frischen Erdbeeren",
+      "original": "menu_images/image copy 13.png",
+      "usable": true
+    },
+    {
+      "file": "mandelkuchen.jpg",
+      "menu_item_id": "mandelkuchen",
+      "description": "Mandelkuchen in Tarteform",
+      "original": "menu_images/image copy 14.png",
+      "usable": false,
+      "reason": "Shutterstock-Wasserzeichen im Original, Datei bewusst nicht im Repo, darf nicht gepostet werden"
+    },
+    {
+      "file": "schwarzwaelder.jpg",
+      "menu_item_id": "schwarzwaelder",
+      "description": "Stück Schwarzwälder Kirschtorte mit Kirschen",
+      "original": "menu_images/image copy 15.png",
+      "usable": true
+    },
+    {
+      "file": "cappuccino.jpg",
+      "menu_item_id": "cappuccino",
+      "description": "Cappuccino mit Latte Art, von oben",
+      "original": "menu_images/image copy 2.png",
+      "usable": true
+    },
+    {
+      "file": "iced-latte.jpg",
+      "menu_item_id": "iced-latte",
+      "description": "Iced Latte im hohen Glas",
+      "original": "menu_images/image copy 3.png",
+      "usable": true
+    },
+    {
+      "file": "eis-mokka.jpg",
+      "menu_item_id": "eis-mokka",
+      "description": "Eis-Mokka mit Sahne und Schokosoße",
+      "original": "menu_images/image copy 4.png",
+      "usable": true
+    },
+    {
+      "file": "espresso-con-panna.jpg",
+      "menu_item_id": "espresso-con-panna",
+      "description": "Espresso mit Sahnehaube und Schokoraspeln im Glas",
+      "original": "menu_images/image copy 5.png",
+      "usable": true
+    },
+    {
+      "file": "iced-matcha.jpg",
+      "menu_item_id": "iced-matcha",
+      "description": "Iced Matcha Latte im Glas",
+      "original": "menu_images/image copy 6.png",
+      "usable": true
+    },
+    {
+      "file": "matcha-latte.jpg",
+      "menu_item_id": "matcha-latte",
+      "description": "Matcha Latte mit Latte Art, von oben",
+      "original": "menu_images/image copy 7.png",
+      "usable": true
+    },
+    {
+      "file": "brezel-sandwich.jpg",
+      "menu_item_id": "brezel-sandwich",
+      "description": "Laugenbrezel belegt mit Käse und Radieschen",
+      "original": "menu_images/image copy 8.png",
+      "usable": true
+    },
+    {
+      "file": "lachs-baguette.jpg",
+      "menu_item_id": "lachs-baguette",
+      "description": "Baguette mit Räucherlachs und Kresse",
+      "original": "menu_images/image copy 9.png",
+      "usable": true
+    },
+    {
+      "file": "englisches-fruehstueck.jpg",
+      "menu_item_id": "englisches-fruehstueck",
+      "description": "Englisches Frühstück auf großem Teller",
+      "original": "menu_images/image copy.png",
+      "usable": true
+    },
+    {
+      "file": "waffeln.jpg",
+      "menu_item_id": "waffeln",
+      "description": "Waffeln mit Butter und Sirup",
+      "original": "menu_images/image.png",
+      "usable": true
+    },
+    {
+      "file": "pancakes.jpg",
+      "menu_item_id": "pancakes",
+      "description": "Pancake-Stapel mit karamellisiertem Obst",
+      "original": "menu_images/pancakes.png",
+      "usable": true
+    }
+  ]
+}
