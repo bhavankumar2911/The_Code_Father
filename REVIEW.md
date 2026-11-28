@@ -1,18 +1,18 @@
 # Pre-PR review
 
-Reviewed: c4a7973075259d2fd510008b183988ba32c4b550
+Reviewed: bf9bad327665d9a688a421f067fe0aeb3f9d5654
 Date: 2026-11-28
 Verdict: PASS
 Reviewer: fresh subagent
 
 ## Findings
-- LOW CLAUDE.md:584 "a key-shaped string in any tracked file fails Basic CI" overstates the check: tools/basic-ci.mjs only knows Anthropic, old-style OpenAI, GitHub, AWS and private-key patterns. A Telegram, Meta or Google key outside the folders checks/all.mjs scans would pass.
-- LOW backend/tests/test_offline.py:29 `getattr(cfg, name.lower(), "")` passes when the field does not exist (GEMINI_API_KEY has no Config field), so a renamed key field would not be caught.
-- LOW backend/tests/test_offline.py:17 never reaches the patched socket.connect, because create_connection hits the patched getaddrinfo first. Only half of the guard is tested.
-- LOW backend/tests/conftest.py:48-62 does not patch connect_ex or UDP sendto, and on Windows an async connection to a literal IP bypasses it. Hostnames are still blocked. CI runs on ubuntu.
-- LOW frontend/README.md:7 and checks/all.mjs:77 still mention .env.local.example, which is not in the repo.
-- LOW CLAUDE.md:543 `grep NEXT_PUBLIC .env.example > frontend/.env.local` works in Git Bash only, not PowerShell.
-- LOW .github/workflows: pipeline.yml tests GitHub's merge preview on Node 22, basic-ci.yml tests the PR head on Node 20, so the two green checks do not describe the same tree.
-- LOW .github/workflows/pipeline.yml:14-16 cancel-in-progress is true (the kit has false); two quick pushes to main cancel the first run.
+First round (fixed before this review, commit bf9bad327665d9a688a421f067fe0aeb3f9d5654): HIGH the access token could reach logs through httpx request logging, HIGH a second reply could be sent while one was in flight. Both were fixed and covered by tests.
 
-Not verified by the reviewer: the backend tests under the new fixture (no venv on the reviewer's side). The author ran them: 58 passed. The workflows themselves have never run on GitHub; this PR is their first run.
+- LOW backend/app/integrations/meta.py:73 the token travels in the URL for GET calls, guarded only by keeping the httpx log level at WARNING (tested in a fresh process). An Authorization header would keep it out of URLs entirely.
+- LOW backend/app/integrations/meta.py:166-173 a Graph comment without id raises KeyError and a bad timestamp raises ValueError, not MetaError, so GET /comments could return a 500 instead of skipping that post.
+- LOW backend/app/routers/comments.py:299-306 if the Graph reply succeeds but saving it then fails, the reply is sent but not recorded, so a retry could send a duplicate. The window is tiny.
+- LOW backend/app/routers/comments.py:269-275 GET /comments drafts replies one by one inside the request, which is slow with many new comments.
+- LOW backend/tests/test_meta_comments.py no test for a concurrent reply returning 409 through the in-flight guard, and none for retrying a draft that failed earlier.
+- LOW backend/tests/test_meta_comments.py:542-546 test_error_texts_do_not_contain_the_token repeats an assertion from test_meta_error_on_reply_is_a_502.
+
+Not verified by the reviewer: it did not run the tests. The author ran them: 74 passed, and node checks/all.mjs passed.
