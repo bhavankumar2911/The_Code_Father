@@ -1,8 +1,10 @@
 """DailyContext + owner photos -> N suggestions. Owner: P4 (Team B).
 
 Claude writes the ideas and captions from live /context (each source already falls back to its
-fixture). Images come from owner photos (OpenAI poster, or a plain 4:5 crop without OpenAI) or an
-OpenAI mood image. Without any usable image a suggestion stays text-only: image_url="".
+fixture). Every image starts from a real photo: the menu photos (seeded into the media library as
+"menu-<item>") or a photo the owner sent. The photo is edited into a poster by OpenAI, or cropped
+to 4:5 if the edit is unavailable. There is no AI-made picture. If no photo can be found for a
+suggestion it stays text-only: image_url="".
 If Claude fails, the fixture suggestions are returned with a rationale that says so.
 """
 
@@ -11,10 +13,11 @@ import base64
 import io
 import json
 import logging
+import sqlite3
 import uuid
 from datetime import date, time
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from PIL import Image, ImageOps
 from pydantic import BaseModel
@@ -36,11 +39,8 @@ CLAUDE_DOWN = "Claude nicht erreichbar"
 # ---------- What Claude returns (internal, not part of the shared contract) ----------
 
 class _ImagePlan(BaseModel):
-    kind: Literal["owner_photo", "product_ai", "mood"]
-    photo_id: str | None = None
+    photo_id: str
     headline: str
-    mood_prompt: str | None = None
-    product_prompt: str | None = None
 
 
 class _Draft(BaseModel):
@@ -68,17 +68,46 @@ class _Photo(BaseModel):
 
 # ---------- Inputs ----------
 
+MENU_PHOTO_PREFIX = "menu-"
+
+
 def _recent_photo_ids() -> list[str]:
+    """The owner's latest own photos (Telegram, upload). Menu photos are listed separately."""
     with db.connect() as conn:
         rows = conn.execute(
-            "SELECT id FROM media WHERE cafe_id = ? AND source != 'generated' ORDER BY uploaded_at DESC LIMIT ?",
-            (db.CAFE_ID, MAX_PHOTOS),
+            "SELECT id FROM media WHERE cafe_id = ? AND source != 'generated' AND id NOT LIKE ? "
+            "ORDER BY uploaded_at DESC LIMIT ?",
+            (db.CAFE_ID, MENU_PHOTO_PREFIX + "%", MAX_PHOTOS),
         ).fetchall()
     return [r["id"] for r in rows]
 
 
-def _load_photos(ids: list[str]) -> list[_Photo]:
-    ids = list(dict.fromkeys(i for i in ids if i))[:MAX_PHOTOS]
+class _MenuPhoto(BaseModel):
+    id: str
+    menu_item_id: str
+    description: str
+
+
+def _menu_photos() -> list[_MenuPhoto]:
+    """The menu photos seeded by scripts/seed_photos.py. Empty if the seed was never run."""
+    try:
+        with db.connect() as conn:
+            rows = conn.execute(
+                "SELECT media_id, menu_item_id, description FROM menu_photos WHERE cafe_id = ? ORDER BY menu_item_id",
+                (db.CAFE_ID,),
+            ).fetchall()
+    except sqlite3.OperationalError:
+        log.warning("No menu_photos table: run backend/scripts/seed_photos.py to load the menu photos.")
+        return []
+    return [_MenuPhoto(id=r["media_id"], menu_item_id=r["menu_item_id"], description=r["description"]) for r in rows]
+
+
+def _menu_photo_lines(menu: list[_MenuPhoto]) -> list[str]:
+    return [f"{m.id}: {m.description} (menu item: {m.menu_item_id})" for m in menu]
+
+
+def _load_photos(ids: list[str], limit: int | None = MAX_PHOTOS) -> list[_Photo]:
+    ids = list(dict.fromkeys(i for i in ids if i))[:limit]
     if not ids:
         return []
     with db.connect() as conn:
@@ -146,40 +175,26 @@ def _clean_refs(refs: list[str], allowed: set[str]) -> list[str]:
 
 # ---------- Images ----------
 
-async def _make_image(
-    plan: _ImagePlan, photos: dict[str, _Photo], fallback: _Photo | None
-) -> tuple[str, str, str | None]:
+async def _make_image(plan: _ImagePlan, photos: dict[str, _Photo]) -> tuple[str, str, str | None]:
     """Returns (image_url, image_source, source_photo_id).
 
-    A product post (kind="owner_photo") never falls back to an AI image: no photo means text-only.
+    The photo is edited into a poster by OpenAI. If that is unavailable or fails, the plain 4:5
+    crop of the same photo is used. A photo that cannot be found means a text-only suggestion:
+    a wrong photo would show a product the caption does not talk about.
     """
-    if plan.kind == "owner_photo":
-        photo = photos.get(plan.photo_id or "")
-        if photo:
-            # The owner's photo is used as it is (cropped to 4:5). It is never repainted by AI.
-            try:
-                return f"/media/files/{image_gen.crop_owner_photo(photo.path)}", "owner_photo", photo.id
-            except OSError:
-                log.warning("Could not crop photo %s", photo.id)
+    photo = photos.get(plan.photo_id)
+    if photo is None:
+        log.warning("Claude chose photo %r, which does not exist. Text-only suggestion.", plan.photo_id)
         return "", "owner_photo", None
-    if plan.kind == "product_ai" and plan.product_prompt:
-        try:
-            name = await image_gen.generate_product_image(plan.product_prompt)
-            return f"/media/files/{name}", "ai_generated", None
-        except (image_gen.ImageGenNotReady, image_gen.ImageGenError) as e:
-            log.info("Product image unavailable: %s", e)
-        return "", "ai_generated", None
     try:
-        name = await image_gen.generate_mood_image(plan.mood_prompt or plan.headline)
-        return f"/media/files/{name}", "ai_generated", None
+        name = await image_gen.edit_owner_photo(photo.path, plan.headline)
+        return f"/media/files/{name}", "owner_photo_ai_edited", photo.id
     except (image_gen.ImageGenNotReady, image_gen.ImageGenError) as e:
-        log.info("Mood image unavailable: %s", e)
-    photo = fallback
-    if photo:
-        try:
-            return f"/media/files/{image_gen.crop_owner_photo(photo.path)}", "owner_photo", photo.id
-        except OSError:
-            log.warning("Could not crop photo %s", photo.id)
+        log.info("Poster edit unavailable, using a plain crop: %s", e)
+    try:
+        return f"/media/files/{image_gen.crop_owner_photo(photo.path)}", "owner_photo", photo.id
+    except OSError:
+        log.warning("Could not crop photo %s", photo.id)
     return "", "owner_photo", None
 
 
@@ -207,8 +222,14 @@ def _fixture_batch(day: date, count: int) -> SuggestionBatch:
 async def generate(day: date, count: int, photo_ids: list[str]) -> SuggestionBatch:
     ctx = await build_context(day)
     photos = _load_photos(photo_ids or _recent_photo_ids())
+    menu = _menu_photos()
     user = _photo_blocks(photos) + [
-        {"type": "text", "text": prompts.suggestions_prompt(day, _context_json(ctx), count, [p.id for p in photos])}
+        {
+            "type": "text",
+            "text": prompts.suggestions_prompt(
+                day, _context_json(ctx), count, [p.id for p in photos], _menu_photo_lines(menu)
+            ),
+        }
     ]
     try:
         result = await complete_json(prompts.system_prompt(ctx.cafe), user, _Drafts)
@@ -220,11 +241,8 @@ async def generate(day: date, count: int, photo_ids: list[str]) -> SuggestionBat
     if len(drafts) < count:
         log.warning("Claude returned %d of %d suggestions", len(drafts), count)
 
-    by_id = {p.id: p for p in photos}
-    used = {d.image.photo_id for d in drafts if d.image.kind == "owner_photo"}
-    spare = iter([p for p in photos if p.id not in used])
-    fallbacks = [None if d.image.kind == "owner_photo" else next(spare, None) for d in drafts]
-    images = await asyncio.gather(*(_make_image(d.image, by_id, fb) for d, fb in zip(drafts, fallbacks)))
+    by_id = {p.id: p for p in [*photos, *_load_photos([m.id for m in menu], limit=None)]}
+    images = await asyncio.gather(*(_make_image(d.image, by_id) for d in drafts))
 
     allowed = _allowed_refs(ctx)
     suggestions = [
@@ -255,20 +273,24 @@ def _next_id(current: Suggestion) -> str:
 async def revise(current: Suggestion, instruction: str, regenerate_image: bool, photo_id: str | None = None) -> Suggestion:
     version = {"id": _next_id(current), "version": current.version + 1, "parent_id": current.id}
     ctx = await build_context(current.date)
+    menu = _menu_photos()
     photos = _load_photos([photo_id or "", current.source_photo_id or "", *_recent_photo_ids()])
+    known = {p.id: p for p in [*photos, *_load_photos([m.id for m in menu], limit=None)]}
     if photo_id:
-        if not any(p.id == photo_id for p in photos):
+        if photo_id not in known:
             raise ValueError(f"Photo {photo_id} was not found.")
         regenerate_image = True
         instruction = (
             f"{instruction}\n"
-            f"The owner chose the photo with id {photo_id} for this post. Use image.kind = \"owner_photo\" "
-            f"with image.photo_id = \"{photo_id}\" and make the caption match what the photo shows."
+            f"The owner chose the photo with id {photo_id} for this post. Use image.photo_id = \"{photo_id}\" "
+            f"and make the caption match what the photo shows."
         )
     current_json = current.model_dump_json(
         include={"idea", "caption_de", "hashtags", "recommended_time", "rationale", "context_refs", "image_source", "source_photo_id"}
     )
-    prompt = prompts.revise_prompt(current.date, _context_json(ctx), current_json, instruction, [p.id for p in photos])
+    prompt = prompts.revise_prompt(
+        current.date, _context_json(ctx), current_json, instruction, [p.id for p in photos], _menu_photo_lines(menu)
+    )
     try:
         draft = await complete_json(
             prompts.system_prompt(ctx.cafe), _photo_blocks(photos) + [{"type": "text", "text": prompt}], _Draft, effort="low"
@@ -280,8 +302,7 @@ async def revise(current: Suggestion, instruction: str, regenerate_image: bool, 
 
     image = {"image_url": current.image_url, "image_source": current.image_source, "source_photo_id": current.source_photo_id}
     if regenerate_image:
-        fallback = next((p for p in photos if p.id == current.source_photo_id), photos[0] if photos else None)
-        url, source, photo_id = await _make_image(draft.image, {p.id: p for p in photos}, fallback)
+        url, source, photo_id = await _make_image(draft.image, known)
         image = {"image_url": url, "image_source": source, "source_photo_id": photo_id}
 
     return current.model_copy(
