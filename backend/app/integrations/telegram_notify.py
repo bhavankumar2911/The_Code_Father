@@ -3,7 +3,7 @@
 Plain Bot API calls over httpx, so the API process does not need the bot process running.
 
 - send_message(): plain text.
-- send_nudge(): the daily reminder from settings.nudge.
+- send_nudge(): the daily reminder from settings.nudge, followed by a link to the web app.
 - send_preview(): one suggestion as photo + caption with a ✅ button (callback "post:<id>",
   handled by telegram_bot.py) and a link to the web app for all suggestions.
 """
@@ -67,7 +67,13 @@ async def send_nudge(settings: Settings) -> None:
     chat_id = settings.nudge.telegram_chat_id
     if chat_id is None:
         raise TelegramNotConfigured("No telegram_chat_id yet. The owner must send /start to the bot.")
-    await send_message(chat_id, settings.nudge.message)
+    await send_message(chat_id, nudge_text(settings.nudge.message))
+
+
+def nudge_text(message: str) -> str:
+    """The nudge message plus a link to the web app (FRONTEND_ORIGIN, localhost by default)."""
+    link = get_config().frontend_origin
+    return message if link in message else f"{message}\n\nZur App: {link}"
 
 
 def preview_text(suggestion: Suggestion, total: int, web_app_url: str) -> str:
