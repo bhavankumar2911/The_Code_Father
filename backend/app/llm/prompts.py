@@ -27,19 +27,15 @@ Rules for every text:
 """
 
 IMAGE_RULES = """\
-Images (accuracy matters: the picture must show what the caption talks about):
-- If one of the owner's photos shows the product, use it: image.kind = "owner_photo" and
-  image.photo_id = the id of the matching photo. The photo is posted as it is, so the caption must match
-  what the photo really shows. Never pick a photo of a different product.
-- If the post is about a menu item that has NO photo, use image.kind = "product_ai" and write
-  image.product_prompt: a short English description of exactly that item, built only from its menu
-  entry (name, description, ingredients, how it is served). Do not add toppings, garnish, brands,
-  text or people that the menu entry does not mention.
-- image.kind = "mood" only for pure atmosphere without a product (rain on the window, fairy lights,
-  old town). Then image.mood_prompt = a short English description that matches today's real context
-  (weather, season, event), with no food, drinks, text, logos or recognisable people.
-- Use each photo at most once per answer. Prefer a real photo over an AI image whenever one fits.
-- image.headline = 2 to 5 words in English that sum up the post. It is not drawn on the picture.
+Images (every post uses a real photo of the café's own products, never an AI-made picture):
+- image.photo_id = the id of the photo that fits the post best. Choose from the owner's attached
+  photos and from the menu photo list. A photo the owner sent today wins if the post is about it.
+  Otherwise take the menu photo of the item the post is about. If no photo shows exactly that item,
+  take the closest one and write the post about what that photo really shows.
+- The caption must match the picture. Never describe a product that is not in the photo.
+- Use each photo at most once per answer. Use the ids exactly as written.
+- image.headline = 2 to 5 words in English that sum up the post. It is printed on the picture as a
+  poster headline, so use only facts from the context or the caption, and no prices.
 """
 
 
@@ -58,12 +54,20 @@ def _day_line(day: date) -> str:
     return f"Today is {WEEKDAYS[day.weekday()]}, {day.strftime('%d %B %Y')}."
 
 
-def suggestions_prompt(day: date, context_json: str, count: int, photo_ids: list[str]) -> str:
+def _menu_photo_list(menu_photos: list[str]) -> str:
+    lines = "\n".join(f"- {line}" for line in menu_photos) if menu_photos else "none"
+    return f"Menu photos (not attached, described here, usable by id):\n{lines}\n\n"
+
+
+def suggestions_prompt(
+    day: date, context_json: str, count: int, photo_ids: list[str], menu_photos: list[str]
+) -> str:
     photos = ", ".join(photo_ids) if photo_ids else "none"
     return (
         f"{_day_line(day)}\n\n"
         f"Context for today (JSON):\n{context_json}\n\n"
         f"The owner's photos (attached above, each preceded by its id): {photos}\n\n"
+        f"{_menu_photo_list(menu_photos)}"
         f"Create exactly {count} post suggestions with clearly different ideas: "
         "no two suggestions about the same product or occasion.\n"
         "Each suggestion needs:\n"
@@ -79,12 +83,15 @@ def suggestions_prompt(day: date, context_json: str, count: int, photo_ids: list
     )
 
 
-def revise_prompt(day: date, context_json: str, current_json: str, instruction: str, photo_ids: list[str]) -> str:
+def revise_prompt(
+    day: date, context_json: str, current_json: str, instruction: str, photo_ids: list[str], menu_photos: list[str]
+) -> str:
     photos = ", ".join(photo_ids) if photo_ids else "none"
     return (
         f"{_day_line(day)}\n\n"
         f"Context for today (JSON):\n{context_json}\n\n"
         f"The owner's photos (attached above, each preceded by its id): {photos}\n\n"
+        f"{_menu_photo_list(menu_photos)}"
         f"Current suggestion (JSON):\n{current_json}\n\n"
         f"The owner's change request: {instruction}\n\n"
         "Revise the suggestion accordingly and write it in English. Keep everything that should not change. "
