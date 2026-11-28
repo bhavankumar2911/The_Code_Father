@@ -3,9 +3,13 @@
 Used by the generator (P4), news/trends filtering (P3) and comment replies (P6).
 Server-side refusal fallbacks are on: if the model declines, the API re-runs the
 request on a fallback model inside the same call.
+
+Every failure (no key, network, API error, refusal, invalid output) raises ClaudeError,
+so callers need exactly one except clause to fall back.
 """
 
-from typing import TypeVar
+import logging
+from typing import Any, TypeVar
 
 import anthropic
 from pydantic import BaseModel, ValidationError
@@ -13,6 +17,10 @@ from pydantic import BaseModel, ValidationError
 from app.config import get_config
 
 T = TypeVar("T", bound=BaseModel)
+
+REQUEST_TIMEOUT_S = 120.0
+
+log = logging.getLogger("claude")
 
 _client: anthropic.AsyncAnthropic | None = None
 
@@ -25,12 +33,22 @@ def client() -> anthropic.AsyncAnthropic:
     global _client
     if _client is None:
         key = get_config().anthropic_api_key
-        _client = anthropic.AsyncAnthropic(api_key=key) if key else anthropic.AsyncAnthropic()
+        if not key:
+            raise ClaudeError("ANTHROPIC_API_KEY is not set.")
+        _client = anthropic.AsyncAnthropic(api_key=key, timeout=REQUEST_TIMEOUT_S, max_retries=1)
     return _client
 
 
-async def complete_json(system: str, user: str, output: type[T], effort: str = "medium") -> T:
-    """Ask Claude for a response matching `output`. Retries once on invalid output."""
+async def complete_json(
+    system: str,
+    user: str | list[dict[str, Any]],
+    output: type[T],
+    effort: str = "medium",
+) -> T:
+    """Ask Claude for a response matching `output`. Retries once on invalid output.
+
+    `user` is a prompt string or a list of content blocks (text + images).
+    """
     last_error: Exception | None = None
     for _ in range(2):
         try:
@@ -47,6 +65,12 @@ async def complete_json(system: str, user: str, output: type[T], effort: str = "
         except ValidationError as e:
             last_error = e
             continue
+        except anthropic.AnthropicError as e:
+            raise ClaudeError(f"Claude API call failed: {e}") from e
+        log.info(
+            "Claude %s: %d input + %d output tokens, stop=%s",
+            output.__name__, response.usage.input_tokens, response.usage.output_tokens, response.stop_reason,
+        )
         if response.stop_reason == "refusal":
             raise ClaudeError("Claude declined the request (refusal).")
         if response.stop_reason == "max_tokens":
