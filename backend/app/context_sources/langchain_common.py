@@ -15,8 +15,10 @@ import html
 import logging
 import os
 import re
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
+from email.utils import parsedate_to_datetime
 from time import struct_time
 
 import feedparser
@@ -92,10 +94,51 @@ async def fetch_feed(url: str, kind: str) -> list[Article]:
     return articles
 
 
+TAVILY_QUERIES = [
+    "Café Trends Getränke Gebäck Winter Advent Deutschland",
+    "Instagram Trends Café Gastronomie Social Media Content Ideen",
+]
+Loader = Callable[[], Awaitable[list[Article]]]
+
+
+def feed_loader(url: str, kind: str) -> Loader:
+    async def load() -> list[Article]:
+        return await fetch_feed(url, kind)
+
+    return load
+
+
+async def tavily_search(query: str) -> list[Article]:
+    """One Tavily web search through LangChain. Recent results only (last week)."""
+    from langchain_tavily import TavilySearch
+
+    tool = TavilySearch(
+        max_results=6, topic="news", time_range="week", search_depth="basic",
+        tavily_api_key=get_config().tavily_api_key,
+    )
+    response = await asyncio.wait_for(tool.ainvoke({"query": query}), FEED_TIMEOUT_S)
+    articles: list[Article] = []
+    for r in response.get("results", []):
+        if not r.get("title") or not r.get("content"):
+            continue
+        published = None
+        if r.get("published_date"):
+            try:
+                published = parsedate_to_datetime(r["published_date"]).date()
+            except (TypeError, ValueError):
+                published = None
+        articles.append(Article(_clean(r["title"], 200), _clean(r["content"], 400), r.get("url"), published))
+    return articles
+
+
+def tavily_loaders() -> list[Loader]:
+    return [(lambda q=q: tavily_search(q)) for q in TAVILY_QUERIES]
+
+
 def _select_prompts(kind: str, day: date) -> tuple[str, str]:
     what = {
         "news": "lokale Nachrichten aus Nürnberg und Franken",
-        "trends": "aktuell gesuchte Themen in Deutschland (Google Trends)",
+        "trends": "Suchergebnisse aus dem Web zu Trends rund um Café, Getränke, Gebäck und Social Media",
     }[kind]
     system = (
         "Du hilfst einem kleinen Café in Nürnberg, Ideen für Instagram- und Facebook-Posts zu finden. "
@@ -104,7 +147,13 @@ def _select_prompts(kind: str, day: date) -> tuple[str, str]:
         "Stimmung im Viertel. Lass alles weg, was nicht passt (Sport, Verbrechen, Politik, Unglücke, Prominente, "
         "fremdsprachige Einträge). Wenn nichts passt, gib eine leere Liste zurück.\n"
         "Bevorzuge Einträge der letzten 7 Tage. Ältere nimm nur, wenn sie noch aktuell sind (z. B. eine laufende Veranstaltung).\n"
-        "Regeln: Schreibe auf Deutsch. Nutze für summary nur Fakten aus dem jeweiligen Eintrag, erfinde nichts "
+        + (
+            "Bei Trends nimm nur echte Trends oder konkrete Ideen (neues Getränk, Gebäck, Social-Media-Format). "
+            "Keine Reiseführer, Rezeptsammlungen oder Werbeseiten.\n"
+            if kind == "trends"
+            else ""
+        )
+        + "Regeln: Schreibe auf Deutsch. Nutze für summary nur Fakten aus dem jeweiligen Eintrag, erfinde nichts "
         "(keine Zahlen, Orte, Termine oder Zitate, die nicht dort stehen)."
     )
     return system, f"Heute ist der {day.isoformat()}."
@@ -154,18 +203,24 @@ def _to_result(state: dict) -> ContextComponentResult:
     )
 
 
-def build_chain(name: str, kind: str, feed_urls: list[str]):
+def build_chain(name: str, kind: str, loaders: list[Loader]):
     """LangChain runnable: {day} -> articles -> Claude picks -> ContextComponentResult."""
 
     async def load(state: dict) -> dict:
-        batches = await asyncio.gather(*(fetch_feed(u, kind) for u in feed_urls), return_exceptions=True)
+        batches = await asyncio.gather(*(load_one() for load_one in loaders), return_exceptions=True)
         articles: list[Article] = []
-        for url, batch in zip(feed_urls, batches):
+        seen_urls: set[str] = set()
+        for batch in batches:
             if isinstance(batch, Exception):
-                log.warning("%s: feed %s failed: %s", name, url, batch)
-            else:
-                articles.extend(batch)
-        return {**state, "articles": articles}
+                log.warning("%s: a loader failed: %s", name, batch)
+                continue
+            for a in batch:
+                if a.url and a.url in seen_urls:
+                    continue
+                if a.url:
+                    seen_urls.add(a.url)
+                articles.append(a)
+        return {**state, "articles": articles[:MAX_ARTICLES]}
 
     return RunnableLambda(load) | RunnableLambda(_pick) | RunnableLambda(_to_result)
 
@@ -191,9 +246,9 @@ def cache_put(result: ContextComponentResult, cafe_id: int, day: date) -> None:
 
 # ---------- entry point used by NewsSource / TrendsSource ----------
 
-async def _live(name: str, kind: str, feed_urls: list[str], cafe_id: int, day: date) -> ContextComponentResult:
+async def _live(name: str, kind: str, loaders: list[Loader], cafe_id: int, day: date) -> ContextComponentResult:
     try:
-        result = await build_chain(name, kind, feed_urls).ainvoke({"name": name, "kind": kind, "day": day})
+        result = await build_chain(name, kind, loaders).ainvoke({"name": name, "kind": kind, "day": day})
     except NothingRelevant as e:
         # Remember it for the day so we don't pay for the same empty answer on every request.
         # The cached fixture keeps status="degraded", so it is never shown as live data.
@@ -214,7 +269,7 @@ def _has_claude_credentials() -> bool:
 
 
 async def fetch_with_fallback(
-    name: str, kind: str, feed_urls: list[str], cafe_id: int, day: date
+    name: str, kind: str, loaders: list[Loader], cafe_id: int, day: date
 ) -> ContextComponentResult:
     cached = cache_get(name, cafe_id, day)
     if cached:
@@ -222,7 +277,7 @@ async def fetch_with_fallback(
     if not _has_claude_credentials():
         log.info("%s: no Anthropic credentials set, serving fixture", name)
         return fixture_result(name)
-    task = asyncio.ensure_future(_live(name, kind, feed_urls, cafe_id, day))
+    task = asyncio.ensure_future(_live(name, kind, loaders, cafe_id, day))
     _background.add(task)
     task.add_done_callback(_log_background_failure)
     try:

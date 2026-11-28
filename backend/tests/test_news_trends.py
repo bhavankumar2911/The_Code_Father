@@ -19,6 +19,7 @@ ARTICLES = [
 @pytest.fixture(autouse=True)
 def isolated_db(tmp_path, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
+    monkeypatch.setenv("TAVILY_API_KEY", "")  # tests never use the real key from .env
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "t.db"))
     from app import db
     from app.config import get_config
@@ -161,3 +162,44 @@ def test_without_claude_credentials_serves_fixture_without_network(monkeypatch):
 
     monkeypatch.setattr(lc, "fetch_feed", must_not_run)
     assert asyncio.run(NewsSource().fetch(1, DAY)).status == "degraded"
+
+
+def test_trends_uses_tavily_when_key_is_set_and_dedupes_urls(monkeypatch):
+    monkeypatch.setenv("TAVILY_API_KEY", "test-tavily-key")
+    from app.config import get_config
+
+    get_config.cache_clear()
+    queries = []
+
+    async def search(query):
+        queries.append(query)
+        return [lc.Article("Cinnamon Roll Latte", "Zimt im Latte.", "https://example.test/latte", date(2026, 11, 27))]
+
+    monkeypatch.setattr(lc, "tavily_search", search)
+
+    async def no_feed(url, kind):
+        raise AssertionError("Google Trends must not be used when Tavily is available")
+
+    monkeypatch.setattr(lc, "fetch_feed", no_feed)
+    calls = fake_claude(monkeypatch, [pick(0)])
+    r = asyncio.run(TrendsSource().fetch(1, DAY))
+    assert r.status == "ok" and r.items[0].title == "Cinnamon Roll Latte"
+    assert len(queries) == len(lc.TAVILY_QUERIES)
+    assert calls[0].count("Cinnamon Roll Latte") == 1  # same url from both queries appears once
+
+
+def test_trends_without_tavily_key_uses_google_trends_feed(monkeypatch):
+    monkeypatch.setenv("TAVILY_API_KEY", "")
+    from app.config import get_config
+
+    get_config.cache_clear()
+    seen = []
+
+    async def fetch(url, kind):
+        seen.append(url)
+        return list(ARTICLES)
+
+    monkeypatch.setattr(lc, "fetch_feed", fetch)
+    fake_claude(monkeypatch, [pick(0)])
+    assert asyncio.run(TrendsSource().fetch(1, DAY)).status == "ok"
+    assert seen == ["https://trends.google.com/trending/rss?geo=DE"]

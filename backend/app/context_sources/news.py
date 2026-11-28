@@ -7,14 +7,14 @@ marked degraded.
 
 from datetime import date
 
-from app.context_sources.langchain_common import fetch_with_fallback
+from app.context_sources.langchain_common import feed_loader, fetch_with_fallback
 from app.schemas import ContextComponentResult
 
-FEEDS = ["https://www.infranken.de/storage/rss/rss/2.0/nuernberg.xml"]
+FEED = "https://www.infranken.de/storage/rss/rss/2.0/nuernberg.xml"
 
 
 class NewsSource:
     name = "news"
 
     async def fetch(self, cafe_id: int, day: date) -> ContextComponentResult:
-        return await fetch_with_fallback(self.name, "news", FEEDS, cafe_id, day)
+        return await fetch_with_fallback(self.name, "news", [feed_loader(FEED, "news")], cafe_id, day)
