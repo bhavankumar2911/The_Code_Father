@@ -33,7 +33,13 @@ export interface NudgeConfig {
   days: Weekday[];
   message: string;
   telegram_chat_id: number | null;
+  /** Optional until the backend contract (schemas.py) has them: how often per day, and the gap in hours. */
+  times_per_day?: number;
+  interval_hours?: number;
 }
+
+export const DEFAULT_TIMES_PER_DAY = 1;
+export const DEFAULT_INTERVAL_HOURS = 3;
 
 export interface Settings {
   suggestion_count: number;
@@ -68,11 +74,11 @@ export interface Comment {
 }
 
 export const WEEKDAYS: { key: Weekday; label: string }[] = [
-  { key: "mon", label: "Mo" },
-  { key: "tue", label: "Di" },
-  { key: "wed", label: "Mi" },
-  { key: "thu", label: "Do" },
-  { key: "fri", label: "Fr" },
-  { key: "sat", label: "Sa" },
-  { key: "sun", label: "So" },
+  { key: "mon", label: "Mon" },
+  { key: "tue", label: "Tue" },
+  { key: "wed", label: "Wed" },
+  { key: "thu", label: "Thu" },
+  { key: "fri", label: "Fri" },
+  { key: "sat", label: "Sat" },
+  { key: "sun", label: "Sun" },
 ];

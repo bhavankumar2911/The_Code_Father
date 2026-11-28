@@ -1,9 +1,10 @@
+import { PageHeader } from "@/components/PageHeader";
 import { SettingsForm } from "@/components/SettingsForm";
 
 export default function SettingsPage() {
   return (
     <>
-      <h1 className="px-4 pt-4 text-xl font-semibold">Einstellungen</h1>
+      <PageHeader title="Settings" subtitle="How often, when and where we post." />
       <SettingsForm />
     </>
   );

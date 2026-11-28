@@ -6,12 +6,12 @@
       "id": "fixture-1",
       "batch_id": "fixture-batch",
       "date": "2026-11-28",
-      "idea": "Lebkuchen-Latte zum Christkindlesmarkt",
-      "caption_de": "Vom Christkindlesmarkt durchgefroren? Ab heute gibt's bei uns die Lebkuchen-Latte mit hausgemachtem Sirup. Kommt nach Gostenhof und wärmt euch auf.",
+      "idea": "Gingerbread latte for the Christmas market",
+      "caption_de": "Frozen after the Christmas market? Our gingerbread latte with homemade syrup is on the menu from today. Come warm up in Gostenhof.",
       "hashtags": [
-        "#nürnberg",
-        "#christkindlesmarkt",
-        "#lebkuchenlatte",
+        "#nuremberg",
+        "#christmasmarket",
+        "#gingerbreadlatte",
         "#gostenhof",
         "#cafemorgenrot"
       ],
@@ -19,10 +19,10 @@
       "image_source": "owner_photo_ai_edited",
       "source_photo_id": null,
       "recommended_time": "10:30:00",
-      "rationale": "Neues saisonales Getränk auf der Karte, und der Christkindlesmarkt bringt viele Besucher in die Stadt.",
+      "rationale": "A new seasonal drink is on the menu, and the Christmas market is bringing lots of visitors into town.",
       "context_refs": [
-        "menu:Neu: Lebkuchen-Latte",
-        "calendar:Christkindlesmarkt läuft"
+        "menu:New: Gingerbread latte",
+        "calendar:Christmas market is on"
       ],
       "version": 1,
       "parent_id": null
@@ -31,22 +31,22 @@
       "id": "fixture-2",
       "batch_id": "fixture-batch",
       "date": "2026-11-28",
-      "idea": "Regenwetter, Zimtschnecken",
-      "caption_de": "Regen in Gostenhof. Drinnen riecht's nach Zimt: Die Samstags-Zimtschnecken sind gerade aus dem Ofen gekommen.",
+      "idea": "Rainy day, cinnamon rolls",
+      "caption_de": "Rain in Gostenhof. Inside it smells of cinnamon: the Saturday cinnamon rolls just came out of the oven.",
       "hashtags": [
-        "#nürnberg",
-        "#zimtschnecken",
-        "#samstag",
-        "#nürnbergcafe"
+        "#nuremberg",
+        "#cinnamonrolls",
+        "#saturday",
+        "#nurembergcafe"
       ],
       "image_url": "/media/files/fixture-2.jpg",
       "image_source": "owner_photo",
       "source_photo_id": null,
       "recommended_time": "09:15:00",
-      "rationale": "Regen am Wochenende laut Wetter, Zimtschnecken sind das Samstagsspezial.",
+      "rationale": "The forecast shows rain this weekend, and cinnamon rolls are the Saturday special.",
       "context_refs": [
-        "calendar:Regen am Wochenende",
-        "menu:Tagesspezial: Zimtschnecken"
+        "calendar:Rain at the weekend",
+        "menu:Daily special: cinnamon rolls"
       ],
       "version": 1,
       "parent_id": null
@@ -55,22 +55,22 @@
       "id": "fixture-3",
       "batch_id": "fixture-batch",
       "date": "2026-11-28",
-      "idea": "Morgens in der Backstube",
-      "caption_de": "Der Apfelstrudel war diese Woche euer Liebling. Ein Blick in die Backstube, bevor er in die Vitrine kommt.",
+      "idea": "Morning in the bakery",
+      "caption_de": "Apple strudel was your favourite this week. Take a peek into the bakery before it goes into the display.",
       "hashtags": [
-        "#nürnberg",
-        "#backstube",
-        "#apfelstrudel",
+        "#nuremberg",
+        "#bakery",
+        "#applestrudel",
         "#cafemorgenrot"
       ],
       "image_url": "/media/files/fixture-3.jpg",
       "image_source": "ai_generated",
       "source_photo_id": null,
       "recommended_time": "08:00:00",
-      "rationale": "Apfelstrudel ist der Bestseller der Woche, und Einblicke in die Backstube erzielen gerade mehr Reichweite.",
+      "rationale": "Apple strudel is this week's bestseller, and behind-the-scenes bakery clips are getting more reach right now.",
       "context_refs": [
-        "sales:Bestseller diese Woche: Apfelstrudel",
-        "trends:Behind-the-scenes Backvideos"
+        "sales:Bestseller this week: apple strudel",
+        "trends:Behind-the-scenes baking videos"
       ],
       "version": 1,
       "parent_id": null

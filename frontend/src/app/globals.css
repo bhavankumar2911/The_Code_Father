@@ -2,8 +2,135 @@
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-fraunces);
+  --color-cream: #fbf5ec;
+  --color-sand: #eadfcc;
+  --color-espresso: #3b2a20;
+  --color-roast: #26180f;
+  --color-mocha: #7a6455;
+  --color-terracotta: #d4553a;
+  --color-terracotta-dark: #b0412a;
+  --color-honey: #f2b45a;
+  --color-sage: #5f8a5a;
 }
 
 body {
-  color: #171717;
+  background: #d9cbb6;
+  color: var(--color-espresso);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #e0623f, #c8452b);
+  box-shadow: 0 6px 16px -6px rgba(200, 69, 43, 0.7);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes heart {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes confetti {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.45s ease-out both;
+}
+.animate-pop {
+  animation: pop 0.35s ease-out both;
+}
+.animate-heart {
+  animation: heart 0.8s ease-out both;
+}
+.animate-sheet {
+  animation: sheet-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-fade-in {
+  animation: fade-in 0.25s ease-out both;
+}
+.animate-confetti {
+  animation: confetti 1.4s ease-out forwards;
+}
+.shimmer {
+  background: linear-gradient(90deg, #eadfcc 25%, #f5ecdc 50%, #eadfcc 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
