@@ -74,7 +74,7 @@ async def fetch_feed(url: str, kind: str) -> list[Article]:
     async with httpx.AsyncClient(timeout=FEED_TIMEOUT_S, follow_redirects=True) as http:
         response = await http.get(url)
         response.raise_for_status()
-    feed = feedparser.parse(response.text)
+    feed = feedparser.parse(response.content)  # bytes: feedparser reads the feed's own encoding
     articles: list[Article] = []
     for e in feed.entries[:MAX_ARTICLES]:
         if kind == "trends":
