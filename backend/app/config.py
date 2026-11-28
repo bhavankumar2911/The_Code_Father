@@ -24,6 +24,8 @@ class Config(BaseSettings):
 
     openai_api_key: str = ""
     openai_image_model: str = "gpt-image-2"
+    # "low" is several times faster than "medium" and cheaper; "high" is slowest. Set OPENAI_IMAGE_QUALITY in .env.
+    openai_image_quality: str = "low"
 
     tavily_api_key: str = ""
 
