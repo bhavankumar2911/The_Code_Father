@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from typing import Iterator
 
 from app.config import get_config
-from app.schemas import Settings
+from app.schemas import ContextComponentResult, Post, Settings, Suggestion
 
 CAFE_ID = 1
 
@@ -89,6 +89,51 @@ def save_settings(settings: Settings, cafe_id: int = CAFE_ID) -> Settings:
             (cafe_id, settings.model_dump_json()),
         )
     return settings
+
+
+def get_cached_context(source: str, day: str, cafe_id: int = CAFE_ID) -> ContextComponentResult | None:
+    """Cached result of one context source for one day, or None. `day` is YYYY-MM-DD."""
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT data FROM context_cache WHERE cafe_id = ? AND source = ? AND date = ?",
+            (cafe_id, source, day),
+        ).fetchone()
+    return ContextComponentResult.model_validate_json(row["data"]) if row else None
+
+
+def cache_context(result: ContextComponentResult, day: str, cafe_id: int = CAFE_ID) -> None:
+    with connect() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO context_cache (cafe_id, source, date, data) VALUES (?, ?, ?, ?)",
+            (cafe_id, result.source, day, result.model_dump_json()),
+        )
+
+
+def get_suggestion(suggestion_id: str) -> Suggestion | None:
+    with connect() as conn:
+        row = conn.execute("SELECT data FROM suggestions WHERE id = ?", (suggestion_id,)).fetchone()
+    return Suggestion.model_validate_json(row["data"]) if row else None
+
+
+def save_post(post: Post, cafe_id: int = CAFE_ID) -> Post:
+    with connect() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO posts (id, cafe_id, data) VALUES (?, ?, ?)",
+            (post.id, cafe_id, post.model_dump_json()),
+        )
+    return post
+
+
+def get_post(post_id: str) -> Post | None:
+    with connect() as conn:
+        row = conn.execute("SELECT data FROM posts WHERE id = ?", (post_id,)).fetchone()
+    return Post.model_validate_json(row["data"]) if row else None
+
+
+def list_posts(cafe_id: int = CAFE_ID) -> list[Post]:
+    with connect() as conn:
+        rows = conn.execute("SELECT data FROM posts WHERE cafe_id = ?", (cafe_id,)).fetchall()
+    return [Post.model_validate_json(r["data"]) for r in rows]
 
 
 def to_json(value: object) -> str:

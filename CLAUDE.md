@@ -121,7 +121,7 @@ backend/
     config.py                P1  env loading (pydantic-settings), today() in Europe/Berlin
     schemas.py               P1  ★ SHARED CONTRACT: all request/response models
     db.py                    P1  SQLite tables + helpers
-    scheduler.py             P1  APScheduler: daily nudge (built) + scheduled posts (Phase 2)
+    scheduler.py             P1  APScheduler: daily nudge + scheduled posts (`schedule_post()`, both built)
     routers/
       settings.py            P1  GET/PUT /settings (PUT reschedules the nudge)
       media.py               P1  POST/GET /media, GET /media/files/{name}
@@ -153,6 +153,7 @@ backend/
     media/                   (gitignored) uploaded + generated images
     app.db                   (gitignored)
   tests/test_smoke.py        P1  every endpoint returns schema-valid data (Gate G0)
+  tests/test_core.py         P1  context cache + scheduled-posts job
   requirements.txt           P1  (others append their deps in their PRs)
   scripts/smoke.sh           P1  curl every endpoint of a running API
   scripts/reset_demo.sh      A   wipe DB + media for a clean demo
@@ -205,7 +206,9 @@ class ContextSource(Protocol):
   using a **per-source timeout of 8s**.
 - **A source must never break `/context`.** On error or timeout it returns its `data/fixtures/<name>.json` with
   `status="degraded"`.
-- Cache each source's result per `(cafe_id, date)` (in SQLite or memory) so the demo doesn't re-hit external APIs.
+- Caching is done once, in the aggregator (`routers/context.py`): a result with `status="ok"` is stored per
+  `(cafe_id, source, date)` in SQLite and reused, so the demo doesn't re-hit external APIs. Degraded results are
+  never cached. Sources don't need their own cache. `scripts/reset_demo.sh` clears it with the DB.
 - Adding a new context component should only require a new file in `context_sources/` plus a registry entry.
 
 ### Core schemas (P1 writes these in Phase 0. Field names are binding)
@@ -298,6 +301,12 @@ The teams follow the pipeline in the sketch: **Context → LLM → Content / Soc
 - `/settings`, `/media` (upload + static serving), `context_sources/base.py` + registry, `/context` aggregator.
 - `scheduler.py`: daily nudge job (reads `settings.nudge`, calls P2's `telegram_notify.send_nudge`), and runs
   scheduled posts (calls P6's publisher at `schedule_at`). Reschedules when settings change.
+- **Scheduled posts are built on the scheduler side.** To switch scheduling on, P6 replaces the 501 in
+  `routers/posts.py`: build each `Post` with `status="scheduled"` and `scheduled_at`, then call
+  `scheduler.schedule_post(post)`. It stores the post, publishes it at that time via `meta.publish()` and writes
+  the result back. It raises `ValueError` for a time in the past. Scheduled posts survive a restart; one whose
+  time passed while the API was down is marked `failed` with a reason and is not posted late.
+  `db.save_post / get_post / list_posts / get_suggestion` are shared helpers for the posts table.
 - Owns `main`: reviews and merges PRs, runs `scripts/smoke.sh` after every merge, keeps this file current.
 
 ### P2 (Team A) — Context: Calendar, Sales, Menu + synthetic data + Telegram bot
@@ -543,7 +552,7 @@ cd backend && python -m app.integrations.telegram_bot
 
 # frontend
 cd frontend && npm install && npm run dev           # http://localhost:3000
-npx tsc --noEmit && npm run lint                    # frontend checks
+npx next typegen && npx tsc --noEmit && npm run lint   # frontend checks (typegen first: a fresh clone has no route types yet)
 
 # public tunnel for Instagram image URLs
 cloudflared tunnel --url http://localhost:8000
@@ -552,6 +561,9 @@ cloudflared tunnel --url http://localhost:8000
 ./backend/scripts/smoke.sh
 ./backend/scripts/reset_demo.sh
 ```
+
+**Windows:** use `python` instead of `python3`, activate the venv with `.venv\Scripts\activate`
+(PowerShell: `.venv\Scripts\Activate.ps1`), and run the `.sh` scripts from Git Bash.
 
 ---
 
