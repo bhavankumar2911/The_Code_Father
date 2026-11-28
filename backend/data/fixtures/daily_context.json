@@ -1,0 +1,185 @@
+{
+  "cafe": {
+    "cafe_id": 1,
+    "name": "Café Morgenrot",
+    "city": "Nürnberg",
+    "description": "Synthetisches Demo-Café in Gostenhof: Kaffee aus einer fränkischen Rösterei, Kuchen aus eigener Backstube, 30 Plätze, viele Stammgäste aus dem Viertel.",
+    "voice_samples": [
+      "Frisch aus dem Ofen: unser Zwetschgendatschi. Wer zuerst kommt, isst zuerst 😉",
+      "Draußen grau, drinnen warm. Wir haben den Kakao heute extra cremig gemacht.",
+      "Neue Bohne im Mahlwerk! Ein Äthiopier mit Beerennoten. Kommt probieren.",
+      "Samstag, 9 Uhr, Gostenhof. Der erste Cappuccino geht auf die Frühaufsteher-Stimmung.",
+      "Danke für eine volle Woche, ihr Lieben. Bis Montag!"
+    ],
+    "base_hashtags": [
+      "#nürnberg",
+      "#gostenhof",
+      "#cafemorgenrot",
+      "#nürnbergcafe"
+    ]
+  },
+  "date": "2026-11-28",
+  "components": {
+    "calendar": {
+      "source": "calendar",
+      "status": "degraded",
+      "items": [
+        {
+          "title": "Christkindlesmarkt läuft",
+          "summary": "Der Nürnberger Christkindlesmarkt ist vom 27.11. bis 24.12.2026 geöffnet. Viele Besucher in der Innenstadt.",
+          "relevance_hint": "Weihnachtsmarkt-Gäste suchen eine warme Pause abseits vom Trubel.",
+          "tags": [
+            "event",
+            "advent",
+            "nürnberg"
+          ],
+          "url": null,
+          "date": "2026-11-27"
+        },
+        {
+          "title": "1. Advent",
+          "summary": "Sonntag, 29.11.2026, ist der erste Adventssonntag.",
+          "relevance_hint": "Guter Anlass für Adventsgebäck oder ein gemütliches Sonntagsfrühstück.",
+          "tags": [
+            "advent",
+            "sonntag"
+          ],
+          "url": null,
+          "date": "2026-11-29"
+        },
+        {
+          "title": "Regen am Wochenende",
+          "summary": "Fixture-Wetter: Samstag und Sonntag Regen, 4 bis 6 Grad.",
+          "relevance_hint": "Bei Regen funktionieren Posts über warme Getränke und einen gemütlichen Platz drinnen.",
+          "tags": [
+            "wetter",
+            "regen",
+            "wochenende"
+          ],
+          "url": null,
+          "date": "2026-11-28"
+        }
+      ],
+      "fetched_at": "2026-11-28T14:19:01.600102Z"
+    },
+    "news": {
+      "source": "news",
+      "status": "degraded",
+      "items": [
+        {
+          "title": "Gostenhofer Adventsfenster starten",
+          "summary": "Fixture-Meldung: Läden im Viertel gestalten ab dem 1. Dezember jeden Abend ein neues Adventsfenster.",
+          "relevance_hint": "Lokaler Anlass zum Mitmachen, z. B. mit einem eigenen Fenster oder einem Hinweis im Post.",
+          "tags": [
+            "lokal",
+            "gostenhof",
+            "advent"
+          ],
+          "url": null,
+          "date": "2026-12-01"
+        },
+        {
+          "title": "VAG: Mehr U-Bahnen zum Christkindlesmarkt",
+          "summary": "Fixture-Meldung: An den Adventswochenenden fahren die U-Bahnen in die Innenstadt öfter.",
+          "relevance_hint": "Mehr Laufkundschaft am Wochenende, ein Hinweis auf die Lage lohnt sich.",
+          "tags": [
+            "lokal",
+            "verkehr"
+          ],
+          "url": null,
+          "date": "2026-11-27"
+        }
+      ],
+      "fetched_at": "2026-11-28T14:19:01.600302Z"
+    },
+    "sales": {
+      "source": "sales",
+      "status": "degraded",
+      "items": [
+        {
+          "title": "Bestseller diese Woche: Apfelstrudel",
+          "summary": "Synthetische Verkaufsdaten: Apfelstrudel 64 Stück in 7 Tagen, Platz 1 bei den Kuchen.",
+          "relevance_hint": "Beliebtes Produkt zeigen, das sicher vorrätig ist.",
+          "tags": [
+            "bestseller",
+            "kuchen"
+          ],
+          "url": null,
+          "date": null
+        },
+        {
+          "title": "Langsam verkaufend: Hafer-Chai",
+          "summary": "Synthetische Verkaufsdaten: Hafer-Chai nur 9 Mal in 7 Tagen verkauft.",
+          "relevance_hint": "Kandidat für einen Post, der das Getränk bekannter macht.",
+          "tags": [
+            "slow-mover",
+            "getränke"
+          ],
+          "url": null,
+          "date": null
+        }
+      ],
+      "fetched_at": "2026-11-28T14:19:01.600351Z"
+    },
+    "menu": {
+      "source": "menu",
+      "status": "degraded",
+      "items": [
+        {
+          "title": "Neu: Lebkuchen-Latte",
+          "summary": "Synthetisches Menü: Espresso, Milch, hausgemachter Lebkuchensirup. 4,60 €.",
+          "relevance_hint": "Neues saisonales Getränk, passt zu Advent und Weihnachtsmarkt.",
+          "tags": [
+            "neu",
+            "saisonal",
+            "getränke"
+          ],
+          "url": null,
+          "date": null
+        },
+        {
+          "title": "Tagesspezial: Zimtschnecken",
+          "summary": "Synthetisches Menü: Samstags frische Zimtschnecken, 3,20 €.",
+          "relevance_hint": "Wochenend-Produkt, passt zum Regenwetter.",
+          "tags": [
+            "spezial",
+            "gebäck",
+            "samstag"
+          ],
+          "url": null,
+          "date": null
+        }
+      ],
+      "fetched_at": "2026-11-28T14:19:01.600391Z"
+    },
+    "trends": {
+      "source": "trends",
+      "status": "degraded",
+      "items": [
+        {
+          "title": "Gewürz-Latte statt Pumpkin Spice",
+          "summary": "Fixture-Trend: Lebkuchen-, Zimt- und Kardamom-Lattes sind in der Adventszeit gefragt.",
+          "relevance_hint": "Passt zu einem saisonalen Getränk auf der Karte.",
+          "tags": [
+            "getränke",
+            "saisonal"
+          ],
+          "url": null,
+          "date": null
+        },
+        {
+          "title": "Behind-the-scenes Backvideos",
+          "summary": "Fixture-Trend: Kurze Clips aus der Backstube erzielen mehr Reichweite als reine Produktfotos.",
+          "relevance_hint": "Ein Foto oder Clip vom Backen am Morgen wirkt nahbar.",
+          "tags": [
+            "social",
+            "format"
+          ],
+          "url": null,
+          "date": null
+        }
+      ],
+      "fetched_at": "2026-11-28T14:19:01.600425Z"
+    }
+  }
+}

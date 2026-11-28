@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Bestseller diese Woche: Apfelstrudel",
+    "summary": "Synthetische Verkaufsdaten: Apfelstrudel 64 Stück in 7 Tagen, Platz 1 bei den Kuchen.",
+    "relevance_hint": "Beliebtes Produkt zeigen, das sicher vorrätig ist.",
+    "tags": ["bestseller", "kuchen"]
+  },
+  {
+    "title": "Langsam verkaufend: Hafer-Chai",
+    "summary": "Synthetische Verkaufsdaten: Hafer-Chai nur 9 Mal in 7 Tagen verkauft.",
+    "relevance_hint": "Kandidat für einen Post, der das Getränk bekannter macht.",
+    "tags": ["slow-mover", "getränke"]
+  }
+]

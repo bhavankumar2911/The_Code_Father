@@ -1,0 +1,79 @@
+{
+  "batch_id": "fixture-batch",
+  "date": "2026-11-28",
+  "suggestions": [
+    {
+      "id": "fixture-1",
+      "batch_id": "fixture-batch",
+      "date": "2026-11-28",
+      "idea": "Lebkuchen-Latte zum Christkindlesmarkt",
+      "caption_de": "Vom Christkindlesmarkt durchgefroren? Ab heute gibt's bei uns die Lebkuchen-Latte mit hausgemachtem Sirup. Kommt nach Gostenhof und wärmt euch auf.",
+      "hashtags": [
+        "#nürnberg",
+        "#christkindlesmarkt",
+        "#lebkuchenlatte",
+        "#gostenhof",
+        "#cafemorgenrot"
+      ],
+      "image_url": "/media/files/fixture-1.jpg",
+      "image_source": "owner_photo_ai_edited",
+      "source_photo_id": null,
+      "recommended_time": "10:30:00",
+      "rationale": "Neues saisonales Getränk auf der Karte, und der Christkindlesmarkt bringt viele Besucher in die Stadt.",
+      "context_refs": [
+        "menu:Neu: Lebkuchen-Latte",
+        "calendar:Christkindlesmarkt läuft"
+      ],
+      "version": 1,
+      "parent_id": null
+    },
+    {
+      "id": "fixture-2",
+      "batch_id": "fixture-batch",
+      "date": "2026-11-28",
+      "idea": "Regenwetter, Zimtschnecken",
+      "caption_de": "Regen in Gostenhof. Drinnen riecht's nach Zimt: Die Samstags-Zimtschnecken sind gerade aus dem Ofen gekommen.",
+      "hashtags": [
+        "#nürnberg",
+        "#zimtschnecken",
+        "#samstag",
+        "#nürnbergcafe"
+      ],
+      "image_url": "/media/files/fixture-2.jpg",
+      "image_source": "owner_photo",
+      "source_photo_id": null,
+      "recommended_time": "09:15:00",
+      "rationale": "Regen am Wochenende laut Wetter, Zimtschnecken sind das Samstagsspezial.",
+      "context_refs": [
+        "calendar:Regen am Wochenende",
+        "menu:Tagesspezial: Zimtschnecken"
+      ],
+      "version": 1,
+      "parent_id": null
+    },
+    {
+      "id": "fixture-3",
+      "batch_id": "fixture-batch",
+      "date": "2026-11-28",
+      "idea": "Morgens in der Backstube",
+      "caption_de": "Der Apfelstrudel war diese Woche euer Liebling. Ein Blick in die Backstube, bevor er in die Vitrine kommt.",
+      "hashtags": [
+        "#nürnberg",
+        "#backstube",
+        "#apfelstrudel",
+        "#cafemorgenrot"
+      ],
+      "image_url": "/media/files/fixture-3.jpg",
+      "image_source": "ai_generated",
+      "source_photo_id": null,
+      "recommended_time": "08:00:00",
+      "rationale": "Apfelstrudel ist der Bestseller der Woche, und Einblicke in die Backstube erzielen gerade mehr Reichweite.",
+      "context_refs": [
+        "sales:Bestseller diese Woche: Apfelstrudel",
+        "trends:Behind-the-scenes Backvideos"
+      ],
+      "version": 1,
+      "parent_id": null
+    }
+  ]
+}

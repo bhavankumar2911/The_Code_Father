@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+backend/data/app.db
+backend/data/media/*
+!backend/data/media/.gitkeep
+node_modules/
+frontend/.next/
+.claude/settings.local.json

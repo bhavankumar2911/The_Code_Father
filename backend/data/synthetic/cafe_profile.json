@@ -1,0 +1,14 @@
+{
+  "cafe_id": 1,
+  "name": "Café Morgenrot",
+  "city": "Nürnberg",
+  "description": "Synthetisches Demo-Café in Gostenhof: Kaffee aus einer fränkischen Rösterei, Kuchen aus eigener Backstube, 30 Plätze, viele Stammgäste aus dem Viertel.",
+  "voice_samples": [
+    "Frisch aus dem Ofen: unser Zwetschgendatschi. Wer zuerst kommt, isst zuerst 😉",
+    "Draußen grau, drinnen warm. Wir haben den Kakao heute extra cremig gemacht.",
+    "Neue Bohne im Mahlwerk! Ein Äthiopier mit Beerennoten. Kommt probieren.",
+    "Samstag, 9 Uhr, Gostenhof. Der erste Cappuccino geht auf die Frühaufsteher-Stimmung.",
+    "Danke für eine volle Woche, ihr Lieben. Bis Montag!"
+  ],
+  "base_hashtags": ["#nürnberg", "#gostenhof", "#cafemorgenrot", "#nürnbergcafe"]
+}

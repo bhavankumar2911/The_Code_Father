@@ -1,0 +1,23 @@
+[
+  {
+    "title": "Christkindlesmarkt läuft",
+    "summary": "Der Nürnberger Christkindlesmarkt ist vom 27.11. bis 24.12.2026 geöffnet. Viele Besucher in der Innenstadt.",
+    "relevance_hint": "Weihnachtsmarkt-Gäste suchen eine warme Pause abseits vom Trubel.",
+    "tags": ["event", "advent", "nürnberg"],
+    "date": "2026-11-27"
+  },
+  {
+    "title": "1. Advent",
+    "summary": "Sonntag, 29.11.2026, ist der erste Adventssonntag.",
+    "relevance_hint": "Guter Anlass für Adventsgebäck oder ein gemütliches Sonntagsfrühstück.",
+    "tags": ["advent", "sonntag"],
+    "date": "2026-11-29"
+  },
+  {
+    "title": "Regen am Wochenende",
+    "summary": "Fixture-Wetter: Samstag und Sonntag Regen, 4 bis 6 Grad.",
+    "relevance_hint": "Bei Regen funktionieren Posts über warme Getränke und einen gemütlichen Platz drinnen.",
+    "tags": ["wetter", "regen", "wochenende"],
+    "date": "2026-11-28"
+  }
+]

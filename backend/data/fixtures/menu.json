@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Neu: Lebkuchen-Latte",
+    "summary": "Synthetisches Menü: Espresso, Milch, hausgemachter Lebkuchensirup. 4,60 €.",
+    "relevance_hint": "Neues saisonales Getränk, passt zu Advent und Weihnachtsmarkt.",
+    "tags": ["neu", "saisonal", "getränke"]
+  },
+  {
+    "title": "Tagesspezial: Zimtschnecken",
+    "summary": "Synthetisches Menü: Samstags frische Zimtschnecken, 3,20 €.",
+    "relevance_hint": "Wochenend-Produkt, passt zum Regenwetter.",
+    "tags": ["spezial", "gebäck", "samstag"]
+  }
+]
