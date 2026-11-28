@@ -108,9 +108,24 @@ def test_second_call_same_day_comes_from_cache(monkeypatch):
     assert len(calls) == 1
 
 
-def test_degraded_fixture_is_not_cached(monkeypatch):
+def test_nothing_relevant_is_cached_for_the_day_as_degraded(monkeypatch):
     fake_feed(monkeypatch)
-    fake_claude(monkeypatch, [])
+    calls = fake_claude(monkeypatch, [])
+
+    async def twice():
+        return await TrendsSource().fetch(1, DAY), await TrendsSource().fetch(1, DAY)
+
+    first, second = asyncio.run(twice())
+    assert first.status == second.status == "degraded"
+    assert len(calls) == 1  # the empty answer is not paid for twice
+
+
+def test_transient_failure_is_not_cached(monkeypatch):
+    async def boom(url, kind):
+        raise RuntimeError("network down")
+
+    monkeypatch.setattr(lc, "fetch_feed", boom)
+    fake_claude(monkeypatch, [pick(0)])
     asyncio.run(NewsSource().fetch(1, DAY))
     assert lc.cache_get("news", 1, DAY) is None
 
@@ -134,7 +149,7 @@ def test_prompt_lists_articles_with_indices(monkeypatch):
     fake_feed(monkeypatch)
     calls = fake_claude(monkeypatch, [pick(0)])
     asyncio.run(NewsSource().fetch(1, DAY))
-    assert "[0] Neue Brücke eröffnet" in calls[0] and "[1] Spiel gestern" in calls[0]
+    assert "[0] (2026-11-27) Neue Brücke eröffnet" in calls[0] and "[1] (2026-11-27) Spiel gestern" in calls[0]
 
 
 def test_without_claude_credentials_serves_fixture_without_network(monkeypatch):

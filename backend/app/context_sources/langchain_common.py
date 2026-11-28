@@ -6,7 +6,7 @@ Rules that keep the output honest (CLAUDE.md §0):
 - Claude only *selects* articles by index and writes German summary/hint text from the article text.
   Title, url and date always come from the feed, never from the model, so nothing is invented.
 - Any failure (feed down, no API key, timeout, nothing relevant) returns the fixture marked "degraded".
-- Live results are cached per (cafe_id, source, date). A live run that outlives the time budget keeps
+- Results are cached per (cafe_id, source, date); "nothing relevant today" is cached as the degraded fixture. A live run that outlives the time budget keeps
   going in the background and fills the cache, so the next request is fast.
 """
 
@@ -47,6 +47,10 @@ class Article:
     text: str
     url: str | None
     published: date | None
+
+
+class NothingRelevant(LookupError):
+    """The live data had no item a café can use. A normal outcome (common for trends), not an error."""
 
 
 class Pick(BaseModel):
@@ -99,6 +103,7 @@ def _select_prompts(kind: str, day: date) -> tuple[str, str]:
         "Veranstaltungen, Wetter, Feiertage und Saisonales, Verkehr oder Laufkundschaft in der Stadt, Essen und Trinken, "
         "Stimmung im Viertel. Lass alles weg, was nicht passt (Sport, Verbrechen, Politik, Unglücke, Prominente, "
         "fremdsprachige Einträge). Wenn nichts passt, gib eine leere Liste zurück.\n"
+        "Bevorzuge Einträge der letzten 7 Tage. Ältere nimm nur, wenn sie noch aktuell sind (z. B. eine laufende Veranstaltung).\n"
         "Regeln: Schreibe auf Deutsch. Nutze für summary nur Fakten aus dem jeweiligen Eintrag, erfinde nichts "
         "(keine Zahlen, Orte, Termine oder Zitate, die nicht dort stehen)."
     )
@@ -106,7 +111,10 @@ def _select_prompts(kind: str, day: date) -> tuple[str, str]:
 
 
 def _format_articles(articles: list[Article]) -> str:
-    return "\n".join(f"[{i}] {a.title} | {a.text}" for i, a in enumerate(articles))
+    return "\n".join(
+        f"[{i}] ({a.published.isoformat() if a.published else 'ohne Datum'}) {a.title} | {a.text}"
+        for i, a in enumerate(articles)
+    )
 
 
 async def _pick(state: dict) -> dict:
@@ -140,7 +148,7 @@ def _to_result(state: dict) -> ContextComponentResult:
         if len(items) == MAX_ITEMS:
             break
     if not items:
-        raise LookupError("Nothing relevant for a café post in the live data.")
+        raise NothingRelevant("Nothing relevant for a café post in the live data.")
     return ContextComponentResult(
         source=state["name"], status="ok", items=items, fetched_at=datetime.now(timezone.utc)
     )
@@ -184,7 +192,13 @@ def cache_put(result: ContextComponentResult, cafe_id: int, day: date) -> None:
 # ---------- entry point used by NewsSource / TrendsSource ----------
 
 async def _live(name: str, kind: str, feed_urls: list[str], cafe_id: int, day: date) -> ContextComponentResult:
-    result = await build_chain(name, kind, feed_urls).ainvoke({"name": name, "kind": kind, "day": day})
+    try:
+        result = await build_chain(name, kind, feed_urls).ainvoke({"name": name, "kind": kind, "day": day})
+    except NothingRelevant as e:
+        # Remember it for the day so we don't pay for the same empty answer on every request.
+        # The cached fixture keeps status="degraded", so it is never shown as live data.
+        log.info("%s: %s Serving the fixture for today.", name, e)
+        result = fixture_result(name)
     cache_put(result, cafe_id, day)
     return result
 
