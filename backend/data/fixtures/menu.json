@@ -1,14 +1,44 @@
 [
   {
-    "title": "Neu: Lebkuchen-Latte",
-    "summary": "Synthetisches Menü: Espresso, Milch, hausgemachter Lebkuchensirup. 4,60 €.",
-    "relevance_hint": "Neues saisonales Getränk, passt zu Advent und Weihnachtsmarkt.",
-    "tags": ["neu", "saisonal", "getränke"]
+    "title": "Neu auf der Karte: Lebkuchen-Latte",
+    "summary": "Synthetische Karte: Espresso, Milch, hausgemachter Lebkuchensirup. 4,60 €.",
+    "relevance_hint": "Seit 20.11. neu. Neues zeigen weckt Neugier.",
+    "tags": [
+      "neu",
+      "getränke",
+      "saisonal"
+    ],
+    "date": "2026-11-20"
   },
   {
-    "title": "Tagesspezial: Zimtschnecken",
-    "summary": "Synthetisches Menü: Samstags frische Zimtschnecken, 3,20 €.",
-    "relevance_hint": "Wochenend-Produkt, passt zum Regenwetter.",
-    "tags": ["spezial", "gebäck", "samstag"]
+    "title": "Neu auf der Karte: Butterstollen",
+    "summary": "Synthetische Karte: Hausgemacht, pro Scheibe. 3,50 €.",
+    "relevance_hint": "Seit 20.11. neu. Neues zeigen weckt Neugier.",
+    "tags": [
+      "neu",
+      "kuchen",
+      "saisonal"
+    ],
+    "date": "2026-11-20"
+  },
+  {
+    "title": "Tagesspezial: Zimtschnecke",
+    "summary": "Synthetische Karte: Hefeteig, Zimt, Kardamom. Nur samstags frisch. 3,20 €.",
+    "relevance_hint": "Gibt es nur am Samstag. Ein Post heute früh bringt Gäste genau heute.",
+    "tags": [
+      "spezial",
+      "gebäck",
+      "samstag"
+    ],
+    "date": "2026-11-28"
+  },
+  {
+    "title": "Saisonal: Heißer Apfelpunsch (alkoholfrei)",
+    "summary": "Synthetische Karte: Apfelsaft mit Zimt, Nelke und Orange. 3,90 €.",
+    "relevance_hint": "Gibt es nur in dieser Jahreszeit. Saisonales passt zu Stimmung und Wetter.",
+    "tags": [
+      "saisonal",
+      "getränke"
+    ]
   }
 ]
