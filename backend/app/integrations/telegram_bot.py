@@ -51,7 +51,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
                 return
             settings["nudge"]["telegram_chat_id"] = chat_id
             (await http.put(f"{API}/settings", json=settings)).raise_for_status()
-    except httpx.HTTPError:
+    except (httpx.HTTPError, ValueError, KeyError):
         log.exception("/start could not save chat id")
         await update.message.reply_text(API_DOWN)
         return
@@ -74,7 +74,7 @@ async def owner_refusal(chat_id: int) -> str | None:
 async def photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     try:
         refusal = await owner_refusal(update.effective_chat.id)
-    except httpx.HTTPError:
+    except (httpx.HTTPError, ValueError, KeyError):
         await update.message.reply_text(API_DOWN)
         return
     if refusal:
@@ -133,7 +133,7 @@ async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     suggestion_id = query.data.removeprefix(POST_CALLBACK_PREFIX)
     try:
         refusal = await owner_refusal(update.effective_chat.id)
-    except httpx.HTTPError:
+    except (httpx.HTTPError, ValueError, KeyError):
         await query.answer(API_DOWN, show_alert=True)
         return
     if refusal:
@@ -152,16 +152,18 @@ async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             )
             res.raise_for_status()
         posts = [Post.model_validate(p) for p in res.json()]
-    except httpx.TimeoutException:
-        log.exception("Posting %s timed out", suggestion_id)
+    except httpx.ConnectError:
+        # The request never reached the API, so nothing can have been published.
+        log.exception("Posting %s: API not reachable", suggestion_id)
+        await query.message.reply_text("Posten hat nicht geklappt, es wurde nichts veröffentlicht. " + API_DOWN)
+        return
+    except (httpx.HTTPError, ValidationError, ValueError, KeyError):
+        # The request may have reached the API (and Meta) before it failed: outcome unknown.
+        log.exception("Posting %s: outcome unknown", suggestion_id)
         await query.message.reply_text(
-            "Der Server hat nicht rechtzeitig geantwortet. Ob gepostet wurde, ist unklar. "
+            "Beim Posten ist ein Fehler aufgetreten. Ob gepostet wurde, ist unklar. "
             f"Bitte prüf die Beiträge in der App: {get_config().frontend_origin}/beitraege"
         )
-        return
-    except (httpx.HTTPError, ValidationError):
-        log.exception("Posting %s failed", suggestion_id)
-        await query.message.reply_text("Posten hat nicht geklappt, es wurde nichts veröffentlicht. " + API_DOWN)
         return
     await query.message.reply_text(outcome_text(posts))
 

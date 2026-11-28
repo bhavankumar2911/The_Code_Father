@@ -72,8 +72,14 @@ def sales_items(day: date) -> list[ContextItem]:
                 tags=["bestseller", cat],
             ))
 
-    # Specials only sell on one weekday, so their weekly total is not comparable.
-    regular = {i: q for i, q in week.items() if i not in specials}
+    # Items launched within the last two weeks have partial totals: never slow movers or risers.
+    prev_start = start - timedelta(days=WINDOW_DAYS)
+    launched = {
+        i["id"] for i in load_menu()["items"]
+        if i.get("new_since") and date.fromisoformat(i["new_since"]) > prev_start
+    }
+    # Specials only sell on one weekday, so their weekly total is not comparable either.
+    regular = {i: q for i, q in week.items() if i not in specials and i not in launched}
     if regular:
         item, qty = min(regular.items(), key=lambda kv: kv[1])
         out.append(ContextItem(
@@ -83,12 +89,6 @@ def sales_items(day: date) -> list[ContextItem]:
             tags=["slow-mover"] + ([category[item]] if item in category else []),
         ))
 
-    # An item launched during the previous week would always look like a riser, so skip it.
-    prev_start = start - timedelta(days=WINDOW_DAYS)
-    launched = {
-        i["id"] for i in load_menu()["items"]
-        if i.get("new_since") and date.fromisoformat(i["new_since"]) > prev_start
-    }
     risers = [
         (q / prev[i], i, q) for i, q in week.items()
         if i not in launched

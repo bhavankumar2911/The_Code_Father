@@ -128,7 +128,9 @@ def weather_items(day: date, forecast: dict) -> list[ContextItem]:
             date=day,
         ))
 
-    weekend = [d for d in sorted(forecast) if d >= day and d.weekday() >= 5][:2]
+    # The next weekend only: Sat+Sun, or just Sunday when `day` is a Sunday.
+    first = next((d for d in sorted(forecast) if d >= day and d.weekday() >= 5), None)
+    weekend = [d for d in sorted(forecast) if first and first <= d <= first + timedelta(days=6 - first.weekday())]
     wet = [d for d in weekend if forecast[d]["code"] in RAIN | SNOW | STORM or forecast[d]["rain_mm"] >= 1.0]
     if wet:
         days = " und ".join(WEEKDAY_DE[WEEKDAYS[d.weekday()]] for d in wet)

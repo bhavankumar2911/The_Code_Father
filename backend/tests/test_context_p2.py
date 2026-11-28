@@ -193,3 +193,13 @@ def test_telegram_errors_never_contain_the_token(monkeypatch):
     assert "SECRETTOKENVALUE" not in str(exc.value)
     assert exc.value.__cause__ is None and exc.value.__suppress_context__
     get_config.cache_clear()
+
+
+def test_weekend_on_sunday_is_only_that_sunday():
+    sun = date(2026, 11, 29)
+    forecast = {
+        sun: {"code": 61, "tmax": 5.0, "tmin": 1.0, "rain_mm": 3.0},
+        date(2026, 12, 5): {"code": 61, "tmax": 4.0, "tmin": 0.0, "rain_mm": 3.0},
+    }
+    rain = [i for i in calendar.weather_items(sun, forecast) if i.title == "Regen am Wochenende"]
+    assert rain and "Samstag" not in rain[0].summary

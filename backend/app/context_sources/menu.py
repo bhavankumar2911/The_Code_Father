@@ -34,7 +34,7 @@ def menu_names() -> dict[str, str]:
 
 
 def source_label(kind: str) -> str:
-    """Prefix for summaries, e.g. 'Synthetisches Menü: '. Empty once real data is in."""
+    """Prefix for summaries, e.g. 'Synthetische Karte: '. Empty once real data is in."""
     return f"Synthetische {kind}: " if load_menu().get("synthetic") else ""
 
 
