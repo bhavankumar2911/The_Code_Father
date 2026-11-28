@@ -1,0 +1,51 @@
+{
+  "synthetic": true,
+  "note": "Demo-Eventliste für Nürnberg. Nur Termine, die feststehen (Kalender) oder vom Team vorgegeben sind. Lokale Märkte und Café-Events ergänzen, sobald der Inhaber sie bestätigt.",
+  "events": [
+    {
+      "title": "Christkindlesmarkt",
+      "start": "2026-11-27",
+      "end": "2026-12-24",
+      "summary": "Der Nürnberger Christkindlesmarkt auf dem Hauptmarkt ist geöffnet. Viele Besucher in der Innenstadt.",
+      "relevance_hint": "Weihnachtsmarkt-Gäste suchen eine warme Pause abseits vom Trubel.",
+      "tags": ["event", "advent", "nürnberg"],
+      "source": "Termin vom Team vorgegeben (CLAUDE.md)"
+    },
+    {
+      "title": "1. Advent",
+      "start": "2026-11-29",
+      "end": "2026-11-29",
+      "summary": "Sonntag, 29.11.2026, ist der erste Adventssonntag.",
+      "relevance_hint": "Guter Anlass für Adventsgebäck oder ein gemütliches Sonntagsfrühstück.",
+      "tags": ["advent", "sonntag"],
+      "source": "Kalender"
+    },
+    {
+      "title": "2. Advent und Nikolaus",
+      "start": "2026-12-06",
+      "end": "2026-12-06",
+      "summary": "Sonntag, 6.12.2026, ist der zweite Advent und zugleich Nikolaustag.",
+      "relevance_hint": "Anlass für etwas Kleines zum Nikolaus oder einen Advents-Post.",
+      "tags": ["advent", "nikolaus", "sonntag"],
+      "source": "Kalender"
+    },
+    {
+      "title": "3. Advent",
+      "start": "2026-12-13",
+      "end": "2026-12-13",
+      "summary": "Sonntag, 13.12.2026, ist der dritte Adventssonntag.",
+      "relevance_hint": "Adventsstimmung, Gäste suchen Auszeit vom Geschenkekauf.",
+      "tags": ["advent", "sonntag"],
+      "source": "Kalender"
+    },
+    {
+      "title": "4. Advent",
+      "start": "2026-12-20",
+      "end": "2026-12-20",
+      "summary": "Sonntag, 20.12.2026, ist der vierte Adventssonntag, der letzte vor Weihnachten.",
+      "relevance_hint": "Letzte Gelegenheit für Weihnachtsgebäck-Posts vor den Feiertagen.",
+      "tags": ["advent", "sonntag"],
+      "source": "Kalender"
+    }
+  ]
+}

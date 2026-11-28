@@ -1,27 +1,44 @@
-"""Outgoing Telegram messages, called by the backend scheduler. Owner: P2 (Team A).
+"""Outgoing Telegram messages, called by the backend scheduler and the bot. Owner: P2 (Team A).
 
 Plain Bot API calls over httpx, so the API process does not need the bot process running.
+
+- send_message(): plain text.
+- send_nudge(): the daily reminder from settings.nudge.
+- send_preview(): one suggestion as photo + caption with a ✅ button (callback "post:<id>",
+  handled by telegram_bot.py) and a link to the web app for all suggestions.
 """
+
+import json
+import logging
 
 import httpx
 
 from app.config import get_config
-from app.schemas import Settings
+from app.schemas import Settings, Suggestion
+
+log = logging.getLogger("telegram_notify")
+
+PHOTO_CAPTION_LIMIT = 1024  # Telegram limit for photo captions
+POST_CALLBACK_PREFIX = "post:"
 
 
 class TelegramNotConfigured(RuntimeError):
     pass
 
 
-async def send_message(chat_id: int, text: str) -> None:
+def _bot_url(method: str) -> str:
     token = get_config().telegram_bot_token
     if not token:
         raise TelegramNotConfigured("TELEGRAM_BOT_TOKEN is not set.")
+    return f"https://api.telegram.org/bot{token}/{method}"
+
+
+async def send_message(chat_id: int, text: str, reply_markup: dict | None = None) -> None:
+    payload: dict = {"chat_id": chat_id, "text": text}
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
     async with httpx.AsyncClient(timeout=10) as http:
-        r = await http.post(
-            f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat_id, "text": text},
-        )
+        r = await http.post(_bot_url("sendMessage"), json=payload)
         r.raise_for_status()
 
 
@@ -30,3 +47,43 @@ async def send_nudge(settings: Settings) -> None:
     if chat_id is None:
         raise TelegramNotConfigured("No telegram_chat_id yet. The owner must send /start to the bot.")
     await send_message(chat_id, settings.nudge.message)
+
+
+def preview_text(suggestion: Suggestion, total: int, web_app_url: str) -> str:
+    hashtags = " ".join(suggestion.hashtags)
+    footer = (
+        f"\n\nVorschlag 1 von {total}. Alle ansehen und bearbeiten: {web_app_url}"
+        if total > 1
+        else f"\n\nBearbeiten in der App: {web_app_url}"
+    )
+    body = f"💡 {suggestion.idea}\n\n{suggestion.caption_de}\n\n{hashtags}"
+    room = PHOTO_CAPTION_LIMIT - len(footer)
+    if len(body) > room:
+        body = body[: room - 1].rstrip() + "…"
+    return body + footer
+
+
+def preview_keyboard(suggestion: Suggestion) -> dict:
+    return {"inline_keyboard": [[{"text": "✅ Jetzt posten", "callback_data": POST_CALLBACK_PREFIX + suggestion.id}]]}
+
+
+async def send_preview(chat_id: int, suggestion: Suggestion, total: int, api_base: str) -> None:
+    """Send `suggestion` as a photo preview. Falls back to text if the image can't be loaded."""
+    text = preview_text(suggestion, total, get_config().frontend_origin)
+    keyboard = preview_keyboard(suggestion)
+    image_url = suggestion.image_url if suggestion.image_url.startswith("http") else api_base + suggestion.image_url
+
+    async with httpx.AsyncClient(timeout=30) as http:
+        try:
+            img = await http.get(image_url)
+            img.raise_for_status()
+        except httpx.HTTPError:
+            log.warning("Preview image %s not available, sending text only", image_url)
+            await send_message(chat_id, text, keyboard)
+            return
+        r = await http.post(
+            _bot_url("sendPhoto"),
+            data={"chat_id": str(chat_id), "caption": text, "reply_markup": json.dumps(keyboard)},
+            files={"photo": ("preview.jpg", img.content, img.headers.get("content-type", "image/jpeg"))},
+        )
+        r.raise_for_status()

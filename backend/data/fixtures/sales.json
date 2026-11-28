@@ -1,14 +1,39 @@
 [
   {
     "title": "Bestseller diese Woche: Apfelstrudel",
-    "summary": "Synthetische Verkaufsdaten: Apfelstrudel 64 Stück in 7 Tagen, Platz 1 bei den Kuchen.",
-    "relevance_hint": "Beliebtes Produkt zeigen, das sicher vorrätig ist.",
-    "tags": ["bestseller", "kuchen"]
+    "summary": "Synthetische Verkaufsdaten: Apfelstrudel 57 Mal in 7 Tagen verkauft, Platz 1 bei den Kuchen.",
+    "relevance_hint": "Beliebtes Produkt zeigen, das Gäste schon mögen.",
+    "tags": [
+      "bestseller",
+      "kuchen"
+    ]
+  },
+  {
+    "title": "Bestseller diese Woche: Cappuccino",
+    "summary": "Synthetische Verkaufsdaten: Cappuccino 209 Mal in 7 Tagen verkauft, Platz 1 bei den Getränken.",
+    "relevance_hint": "Beliebtes Produkt zeigen, das Gäste schon mögen.",
+    "tags": [
+      "bestseller",
+      "getränke"
+    ]
   },
   {
     "title": "Langsam verkaufend: Hafer-Chai",
     "summary": "Synthetische Verkaufsdaten: Hafer-Chai nur 9 Mal in 7 Tagen verkauft.",
-    "relevance_hint": "Kandidat für einen Post, der das Getränk bekannter macht.",
-    "tags": ["slow-mover", "getränke"]
+    "relevance_hint": "Kandidat für einen Post, der das Produkt bekannter macht.",
+    "tags": [
+      "slow-mover",
+      "getränke"
+    ]
+  },
+  {
+    "title": "Samstag: mehr los als im Schnitt",
+    "summary": "Synthetische Verkaufsdaten: An einem Samstag verkaufen wir im Schnitt 37 % mehr als an anderen Öffnungstagen.",
+    "relevance_hint": "Volle Tage: früh posten, damit Gäste kommen. Ruhige Tage: ein Anreiz-Post kann helfen.",
+    "tags": [
+      "wochentag",
+      "samstag"
+    ],
+    "date": "2026-11-28"
   }
 ]
