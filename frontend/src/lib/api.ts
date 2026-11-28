@@ -5,7 +5,7 @@ import type React from "react";
 import commentsMock from "@/mocks/comments.json";
 import settingsMock from "@/mocks/settings.json";
 import suggestionsMock from "@/mocks/suggestions.json";
-import type { Comment, Platform, Post, Settings, Suggestion, SuggestionBatch } from "./types";
+import type { Comment, MediaItem, Platform, Post, Settings, Suggestion, SuggestionBatch } from "./types";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
@@ -92,13 +92,36 @@ export async function getSuggestion(id: string): Promise<Suggestion> {
   return request(`/suggestions/${id}`);
 }
 
-export async function reviseSuggestion(id: string, instruction: string, regenerateImage = false): Promise<Suggestion> {
+/** The owner's own photos (not AI images), newest first. The owner can pick one for a post. */
+export async function getPhotoLibrary(): Promise<MediaItem[]> {
+  if (USE_MOCKS) {
+    return [1, 2, 3].map((n) => ({
+      id: `fixture-${n}`,
+      filename: `fixture-${n}.jpg`,
+      url: `/media/files/fixture-${n}.jpg`,
+      uploaded_at: "2026-11-28T08:00:00Z",
+      source: "upload" as const,
+    }));
+  }
+  const all = await request<MediaItem[]>("/media");
+  return all.filter((m) => m.source !== "generated");
+}
+
+export async function reviseSuggestion(
+  id: string,
+  instruction: string,
+  regenerateImage = false,
+  photoId?: string,
+): Promise<Suggestion> {
   if (USE_MOCKS) {
     const current = await getSuggestion(id);
     await new Promise((r) => setTimeout(r, 900)); // pretend the AI is thinking
+    const photo = photoId ? (await getPhotoLibrary()).find((m) => m.id === photoId) : undefined;
     const revised: Suggestion = {
       ...current,
-      ...(regenerateImage
+      ...(photo
+        ? { image_url: photo.url, image_source: "owner_photo" as const, source_photo_id: photo.id }
+        : regenerateImage
         ? {
             image_url: mockImageEdit(current.image_url, instruction),
             image_source: current.image_source === "ai_generated" ? current.image_source : ("owner_photo_ai_edited" as const),
@@ -113,7 +136,7 @@ export async function reviseSuggestion(id: string, instruction: string, regenera
   }
   return request(`/suggestions/${id}/revise`, {
     method: "POST",
-    body: JSON.stringify({ instruction, regenerate_image: regenerateImage }),
+    body: JSON.stringify({ instruction, regenerate_image: regenerateImage, ...(photoId ? { photo_id: photoId } : {}) }),
   });
 }
 
