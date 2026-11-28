@@ -29,6 +29,25 @@ class TelegramNotConfigured(RuntimeError):
     pass
 
 
+class TelegramSendError(RuntimeError):
+    """A Bot API call failed. The message never contains the URL, which holds the token."""
+
+
+async def _post(http: httpx.AsyncClient, method: str, **kwargs) -> None:
+    try:
+        r = await http.post(_bot_url(method), **kwargs)
+        r.raise_for_status()
+    except httpx.HTTPStatusError as e:
+        try:
+            detail = e.response.json().get("description", "")
+        except ValueError:
+            detail = ""
+        # `from None`: the original exception's message includes the URL with the token.
+        raise TelegramSendError(f"Telegram {method} failed: HTTP {e.response.status_code} {detail}".strip()) from None
+    except httpx.HTTPError as e:
+        raise TelegramSendError(f"Telegram {method} failed: {type(e).__name__}") from None
+
+
 def _bot_url(method: str) -> str:
     token = get_config().telegram_bot_token
     if not token:
@@ -41,8 +60,7 @@ async def send_message(chat_id: int, text: str, reply_markup: dict | None = None
     if reply_markup:
         payload["reply_markup"] = reply_markup
     async with httpx.AsyncClient(timeout=10) as http:
-        r = await http.post(_bot_url("sendMessage"), json=payload)
-        r.raise_for_status()
+        await _post(http, "sendMessage", json=payload)
 
 
 async def send_nudge(settings: Settings) -> None:
@@ -84,9 +102,9 @@ async def send_preview(chat_id: int, suggestion: Suggestion, total: int, api_bas
             log.warning("Preview image %s not available, sending text only", image_url)
             await send_message(chat_id, text, keyboard)
             return
-        r = await http.post(
-            _bot_url("sendPhoto"),
+        await _post(
+            http,
+            "sendPhoto",
             data={"chat_id": str(chat_id), "caption": text, "reply_markup": json.dumps(keyboard)},
             files={"photo": ("preview.jpg", img.content, img.headers.get("content-type", "image/jpeg"))},
         )
-        r.raise_for_status()

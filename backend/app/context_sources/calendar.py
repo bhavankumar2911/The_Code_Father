@@ -123,7 +123,7 @@ def weather_items(day: date, forecast: dict) -> list[ContextItem]:
             summary=f"Open-Meteo-Vorhersage für Nürnberg: {_describe_code(today['code'])}, "
                     f"{round(today['tmin'])} bis {round(today['tmax'])} Grad.",
             relevance_hint="Kalt oder nass: warme Getränke und ein gemütlicher Platz drinnen. "
-                           "Sonnig: Spaziergang mit Kaffee to go.",
+                           "Sonnig: gute Stimmung für helle, freundliche Bilder.",
             tags=["wetter", _describe_code(today["code"]).lower()],
             date=day,
         ))

@@ -169,3 +169,27 @@ def test_publishable_follows_photos_json(tmp_path, monkeypatch):
     with db.connect() as conn:
         rows = conn.execute("SELECT menu_item_id, publishable FROM menu_photos").fetchall()
     assert {r["menu_item_id"]: r["publishable"] for r in rows} == expected
+
+
+def test_telegram_errors_never_contain_the_token(monkeypatch):
+    import httpx
+
+    from app.config import get_config
+    from app.integrations import telegram_notify
+
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123456:SECRETTOKENVALUE")
+    get_config.cache_clear()
+
+    def handler(request):
+        return httpx.Response(403, json={"ok": False, "description": "Forbidden: bot was blocked by the user"})
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        telegram_notify.httpx, "AsyncClient",
+        lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw),
+    )
+    with pytest.raises(telegram_notify.TelegramSendError) as exc:
+        asyncio.run(telegram_notify.send_message(1, "Hallo"))
+    assert "SECRETTOKENVALUE" not in str(exc.value)
+    assert exc.value.__cause__ is None and exc.value.__suppress_context__
+    get_config.cache_clear()

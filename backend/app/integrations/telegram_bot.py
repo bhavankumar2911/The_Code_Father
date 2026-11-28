@@ -14,6 +14,7 @@ Talks to the API over HTTP, like any other client.
 import logging
 
 import httpx
+from pydantic import ValidationError
 from telegram import Update
 from telegram.ext import (
     Application,
@@ -25,7 +26,7 @@ from telegram.ext import (
 )
 
 from app.config import get_config
-from app.integrations.telegram_notify import POST_CALLBACK_PREFIX, send_preview
+from app.integrations.telegram_notify import POST_CALLBACK_PREFIX, TelegramSendError, send_preview
 from app.schemas import Post, SuggestionBatch
 
 API = "http://localhost:8000"
@@ -94,7 +95,7 @@ async def photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             res = await http.post(f"{API}/suggestions", json={"photo_ids": photo_ids})
             res.raise_for_status()
         batch = SuggestionBatch.model_validate(res.json())
-    except httpx.HTTPError:
+    except (httpx.HTTPError, ValidationError):
         log.exception("Photo intake failed")
         await update.message.reply_text(API_DOWN)
         return
@@ -104,8 +105,8 @@ async def photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
     try:
         await send_preview(update.effective_chat.id, batch.suggestions[0], len(batch.suggestions), API)
-    except httpx.HTTPError:
-        log.exception("Preview failed")
+    except TelegramSendError as e:
+        log.error("Preview failed: %s", e)
         await update.message.reply_text(
             f"Ich habe {len(batch.suggestions)} Vorschläge vorbereitet, konnte die Vorschau aber nicht senden. "
             f"Schau sie dir in der App an: {get_config().frontend_origin}"
@@ -151,7 +152,14 @@ async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             )
             res.raise_for_status()
         posts = [Post.model_validate(p) for p in res.json()]
-    except httpx.HTTPError:
+    except httpx.TimeoutException:
+        log.exception("Posting %s timed out", suggestion_id)
+        await query.message.reply_text(
+            "Der Server hat nicht rechtzeitig geantwortet. Ob gepostet wurde, ist unklar. "
+            f"Bitte prüf die Beiträge in der App: {get_config().frontend_origin}/beitraege"
+        )
+        return
+    except (httpx.HTTPError, ValidationError):
         log.exception("Posting %s failed", suggestion_id)
         await query.message.reply_text("Posten hat nicht geklappt, es wurde nichts veröffentlicht. " + API_DOWN)
         return
