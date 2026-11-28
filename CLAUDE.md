@@ -413,13 +413,12 @@ All three teams work **in parallel in every phase**. The only blocking step is T
 > data, SQLite, settings/media, the `/context` aggregator, the scheduler nudge job, the Meta DRY_RUN publisher, the
 > Telegram `/start` and photo intake, 12 passing backend tests, and the Next.js app with all three screens running on
 > mocks. Each stub says in its docstring what replaces it and in which phase.
-> **What's left in Phase 0:** P1 creates the repo and everyone gets the app running (§8). P1 must decide on
-> `slop-checker/`, because it is its own git repo: either add it as a git submodule, or delete
-> `slop-checker/.git` and commit it as a normal folder. Phase 0 spikes and setup below still apply.
+> **What's left in Phase 0:** everyone clones `github.com/bhavankumar2911/The_Code_Father` and gets the app
+> running (§8). `slop-checker/` is committed as a normal folder. Phase 0 spikes and setup below still apply.
 
 | Team | Member | Task | Blocked by |
 |---|---|---|---|
-| **B** | **P1** | `git init` at the root, commit the boilerplate, push `main`. Check that everyone can run §8 | — |
+| **B** | **P1** | repo is pushed. Protect `main`, check that everyone can run §8, start merging Team PRs | — |
 | B | P4 | scratch-script spike: Claude structured JSON output + Gemini photo edit. Draft prompts | — |
 | A | P2 | create the Telegram bot (BotFather). Write `data/synthetic/` (café profile, menu, sales, events, photos) | — |
 | A | P3 | pick RSS feeds and a search tool, spike LangChain + Claude summarisation | — |
