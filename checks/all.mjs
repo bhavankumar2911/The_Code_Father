@@ -47,7 +47,9 @@ export function selfTest() {
   if (findSlop("Neuer Kuchen heute? Schick mir ein Foto.").length > 0) {
     problems.push("the slop scan flags an ordinary German caption. It would cry wolf.");
   }
-  if (!SECRET_PATTERNS.some(([, re]) => re.test("sk-ant-api03-abcdefghijklmnopqrstuvwxyz"))) {
+  // Built from two parts so this file holds no key-shaped text for tools/basic-ci.mjs to flag.
+  const fakeKey = "sk-ant-" + "api03-abcdefghijklmnopqrstuvwxyz";
+  if (!SECRET_PATTERNS.some(([, re]) => re.test(fakeKey))) {
     problems.push("the secret scan no longer catches an Anthropic key. It has been weakened.");
   }
   return { problems };

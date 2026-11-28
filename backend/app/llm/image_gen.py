@@ -2,10 +2,10 @@
 
 Every function returns the filename of a 4:5, 1080x1350 JPEG under MEDIA_DIR (Instagram
 needs JPEG), registered in the media table with source="generated".
-- crop_owner_photo(): local crop of an owner photo, no AI. Always available.
-- edit_owner_photo(): OpenAI turns an owner photo into a poster with a short German headline.
-- generate_mood_image(): OpenAI image for mood/atmosphere posts.
-Real products are always shown with owner photos. Never generate a fake dish.
+- edit_owner_photo(): OpenAI turns one of the café's own photos (menu photos or the owner's) into a
+  poster: better light and framing plus a short headline. The prompt forbids changing the food.
+- crop_owner_photo(): local 4:5 crop of the same photo, no AI. The fallback when the edit fails.
+Every post image starts from a real photo. We never generate a picture of a dish or a scene.
 OpenAI needs OPENAI_API_KEY and OPENAI_IMAGE_MODEL; without them ImageGenNotReady is raised.
 """
 
@@ -31,16 +31,6 @@ _EDIT_PROMPT = (
     "do not add, remove or change any product. You may improve light and framing. "
     "Add this English headline in clean, legible type: \"{headline}\". "
     f"No other text, no prices, no logos. {_KEEP_CENTRED}"
-)
-_PRODUCT_PROMPT = (
-    "Realistic food photograph for a small café menu: {prompt}. "
-    "Show exactly this item and nothing else on the plate or in the cup, matching the description. "
-    "Natural light, wooden table, shallow depth of field. "
-    "No text, no logos, no prices, no people, no hands."
-)
-_MOOD_PROMPT = (
-    "Atmospheric photo for a small café in Nürnberg: {prompt}. "
-    "No food, no drinks, no text, no logos, no recognisable people."
 )
 
 
@@ -106,35 +96,4 @@ async def edit_owner_photo(photo_path: Path, headline: str) -> str:
         )
     except Exception as e:
         raise ImageGenError(f"OpenAI image edit failed: {e}") from e
-    return _save_post_image(_decode(response))
-
-
-async def generate_mood_image(prompt: str) -> str:
-    client, model = _openai()
-    try:
-        response = await client.images.generate(
-            model=model,
-            prompt=_MOOD_PROMPT.format(prompt=prompt),
-            size=OPENAI_SIZE,
-            quality=get_config().openai_image_quality,
-            output_format="jpeg",
-        )
-    except Exception as e:
-        raise ImageGenError(f"OpenAI image generation failed: {e}") from e
-    return _save_post_image(_decode(response))
-
-
-async def generate_product_image(prompt: str) -> str:
-    """An AI image of a menu item that has no owner photo. The prompt must come from the menu description."""
-    client, model = _openai()
-    try:
-        response = await client.images.generate(
-            model=model,
-            prompt=_PRODUCT_PROMPT.format(prompt=prompt),
-            size=OPENAI_SIZE,
-            quality=get_config().openai_image_quality,
-            output_format="jpeg",
-        )
-    except Exception as e:
-        raise ImageGenError(f"OpenAI image generation failed: {e}") from e
     return _save_post_image(_decode(response))

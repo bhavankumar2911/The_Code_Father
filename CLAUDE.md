@@ -77,7 +77,7 @@ drop this idea and ask what they *do* care about.
                                             │  GET /context  (aggregates all components)
                                             ▼
           Owner photo library ──►  LLM (Claude: ideas, captions, hashtags, timing)
-          (Telegram / upload)      + Gemini image (poster from owner photo / AI-generated)
+          (Telegram / upload)      + OpenAI image edit (menu/owner photo → poster)
                                             │
                                             ▼
                                  CONTENT: N suggestions  (GET/POST /suggestions)
@@ -112,6 +112,8 @@ Single café for now: `cafe_id = 1` everywhere, but keep `cafe_id` in schemas/ta
 ```
 CLAUDE.md                    P1  this file
 checks/all.mjs, hook.mjs     P1  anti-slop checks (reuse slop-checker markers). Never weaken them
+.github/workflows/           P1  CI: pipeline.yml ("Checks") and basic-ci.yml ("Basic CI"), see §8
+tools/basic-ci.mjs           P1  copy of the kit's basic CI checks, run by basic-ci.yml
 .claude/settings.json        P1  runs checks/hook.mjs after every edit and before Claude stops
 slop-checker/                --  anti-slop kit, read-only reference (rules + pre-PR review skill)
 .env.example                 P1  copy to .env (never commit .env)
@@ -140,7 +142,7 @@ backend/
     llm/
       claude_client.py       P4  complete_json(): structured output + retry + refusal fallback
       prompts.py             P4  prompt templates (German output) + GROUNDING_RULES
-      image_gen.py           P4  Gemini: edit owner photo → poster / generate mood image
+      image_gen.py           P4  OpenAI: edit a menu/owner photo → poster (plain crop as fallback)
       generator.py           P4  generate(), revise(), draft_comment_reply()
     integrations/
       meta.py                P6  publish IG + FB (DRY_RUN built), comments
@@ -154,6 +156,7 @@ backend/
     app.db                   (gitignored)
   tests/test_smoke.py        P1  every endpoint returns schema-valid data (Gate G0)
   tests/test_core.py         P1  context cache + scheduled-posts job
+  tests/conftest.py          P1  every test runs with blank keys and no internet (test_offline.py guards it)
   requirements.txt           P1  (others append their deps in their PRs)
   scripts/smoke.sh           P1  curl every endpoint of a running API
   scripts/reset_demo.sh      A   wipe DB + media for a clean demo
@@ -333,11 +336,14 @@ The teams follow the pipeline in the sketch: **Context → LLM → Content / Soc
 - `prompts.py`: system prompt = café profile + voice samples. Rules: German, short, warm, no clichés, ≤ 10 hashtags
   (mix of local + topical + `base_hashtags`), **N distinct angles** (no two suggestions on the same idea), each with a
   `rationale` and `context_refs`.
-- `image_gen.py` (Gemini): (a) **edit an owner photo into a poster** (crop to 4:5 1080×1350, add short German headline);
-  (b) **generate an AI image** for mood/atmosphere posts. Output JPEG (Instagram requires JPEG).
-  *Rule: real products are shown with owner photos. Use fully AI-generated images only for mood/atmosphere, never to fake a dish.*
-- `generator.py`: `generate(date, count, photo_ids) -> SuggestionBatch` (prefers today's/recent owner photos and mixes
-  image sources), `revise(suggestion_id, instruction, regenerate_image) -> Suggestion` (new version, `parent_id` set).
+- `image_gen.py` (OpenAI): **edit a real photo into a poster** (better light and framing, 4:5 1080×1350, short headline
+  printed on it). Output JPEG (Instagram requires JPEG). If the edit fails or no OpenAI key is set, the plain 4:5 crop of
+  the same photo is used.
+  *Rule: every post image starts from a real photo, the seeded menu photos (`menu-<item>`, run
+  `backend/scripts/seed_photos.py`) or a photo the owner sent. No fully AI-generated pictures, and the edit prompt
+  forbids adding, removing or changing the food. If no photo is found, the suggestion stays text-only.*
+- `generator.py`: `generate(date, count, photo_ids) -> SuggestionBatch` (today's owner photo if the post is about it,
+  otherwise the closest menu photo), `revise(suggestion_id, instruction, regenerate_image) -> Suggestion` (new version, `parent_id` set).
 - Phase 1: build against `data/fixtures/daily_context.json`, **not** live `/context`. Phase 2: switch to live.
 - Expose `draft_comment_reply(comment_text, post_caption) -> str` for P6.
 
@@ -537,7 +543,7 @@ behind `GET/PUT /settings`, not in env vars.
 ```bash
 # setup (once)
 cp .env.example .env                                # fill in keys; META_DRY_RUN=true is fine to start
-cp frontend/.env.local.example frontend/.env.local  # NEXT_PUBLIC_USE_MOCKS=false to use the real API
+grep NEXT_PUBLIC .env.example > frontend/.env.local # NEXT_PUBLIC_USE_MOCKS=false to use the real API
 
 # anti-slop checks: must print "RESULT: all checks passed" before you say you're done
 node checks/all.mjs
@@ -564,6 +570,23 @@ cloudflared tunnel --url http://localhost:8000
 
 **Windows:** use `python` instead of `python3`, activate the venv with `.venv\Scripts\activate`
 (PowerShell: `.venv\Scripts\Activate.ps1`), and run the `.sh` scripts from Git Bash.
+
+### CI (GitHub Actions)
+
+Two workflows run on every pull request and on every push to `main`:
+
+| Check | Workflow | What it runs |
+|---|---|---|
+| **Checks** | `pipeline.yml` | `node checks/all.mjs`, then `pytest -q` in `backend/`, then `next typegen`, `tsc --noEmit` and `npm run lint` in `frontend/` |
+| **Basic CI** | `basic-ci.yml` | `node tools/basic-ci.mjs`: valid JSON, no secrets, no `.env*` file committed (only `.env.example` is allowed), no file over 1 MB. On a PR it also needs `REVIEW.md` with `Verdict: PASS` for exactly the code in the PR |
+
+- **`REVIEW.md` must be the last commit of a PR** (§0 rule 6). Any commit after the review fails Basic CI.
+- **CI has no `.env` and no keys.** `backend/tests/conftest.py` blanks every key and refuses real network
+  access in all tests, so a test can't spend money or depend on the internet. A test that needs "live"
+  behaviour fakes the call (monkeypatch or `httpx.MockTransport`).
+- **A key-shaped string in any tracked file fails Basic CI**, also in tests. Build fake keys from parts.
+- Run both locally before pushing: `node checks/all.mjs` and `node tools/basic-ci.mjs`.
+- The checks only block a merge once `main` has a branch rule that requires `Checks` and `Basic CI`.
 
 ---
 
