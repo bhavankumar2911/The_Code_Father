@@ -9,7 +9,8 @@ apscheduler>=3.10,<4
 
 # LLM + images (P4)
 anthropic>=0.40
-google-genai>=1.0
+openai>=2.0
+pillow>=11.0
 
 # Context sources (P2, P3)
 holidays>=0.60

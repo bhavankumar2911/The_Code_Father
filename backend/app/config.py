@@ -22,8 +22,8 @@ class Config(BaseSettings):
     anthropic_api_key: str = ""
     claude_model: str = "claude-opus-5-5"
 
-    gemini_api_key: str = ""
-    gemini_image_model: str = ""
+    openai_api_key: str = ""
+    openai_image_model: str = "gpt-image-2"
 
     tavily_api_key: str = ""
 
