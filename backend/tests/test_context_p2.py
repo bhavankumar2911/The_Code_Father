@@ -1,6 +1,7 @@
 """Calendar, sales, menu sources and Telegram helpers. Owner: P2 (Team A). No network."""
 
 import asyncio
+from pathlib import Path
 from datetime import date, time
 
 import pytest
@@ -135,7 +136,9 @@ def test_seed_photos_maps_menu_items_and_skips_watermarked(tmp_path, monkeypatch
     from app.config import get_config
 
     get_config.cache_clear()
-    spec = importlib.util.spec_from_file_location("seed_photos", "scripts/seed_photos.py")
+    spec = importlib.util.spec_from_file_location(
+        "seed_photos", Path(__file__).resolve().parents[1] / "scripts" / "seed_photos.py"
+    )
     seed_photos = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(seed_photos)
 
@@ -151,3 +154,11 @@ def test_seed_photos_maps_menu_items_and_skips_watermarked(tmp_path, monkeypatch
     assert set(mapped) <= {i["id"] for i in menu.load_menu()["items"]}
     assert all((tmp_path / "media" / f).is_file() and f.endswith(".jpg") for f in mapped.values())
     get_config.cache_clear()
+
+
+def test_seeded_demo_photos_are_not_publishable(tmp_path, monkeypatch):
+    test_seed_photos_maps_menu_items_and_skips_watermarked(tmp_path, monkeypatch)
+    from app import db
+
+    with db.connect() as conn:
+        assert conn.execute("SELECT count(*) FROM menu_photos WHERE publishable = 1").fetchone()[0] == 0

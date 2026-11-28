@@ -4,6 +4,7 @@ Run:  cd backend && python -m app.integrations.telegram_bot
 Talks to the API over HTTP, like any other client.
 
 - /start stores the chat id in settings.nudge.telegram_chat_id (so the daily nudge can reach the owner).
+  Only the first chat is linked; photos and ✅ from any other chat are refused.
 - A photo is uploaded to /media, triggers POST /suggestions, and the top suggestion comes back as a
   preview with a ✅ button plus a link to the web app for the others.
 - ✅ calls POST /posts for that suggestion on the platforms from /settings and reports the real
@@ -30,6 +31,7 @@ from app.schemas import Post, SuggestionBatch
 API = "http://localhost:8000"
 PLATFORM_DE = {"instagram": "Instagram", "facebook": "Facebook"}
 API_DOWN = "Ich erreiche gerade den Server nicht. Bitte versuch es gleich nochmal."
+NOT_OWNER = "Dieser Bot ist mit einem anderen Café-Konto verbunden."
 log = logging.getLogger("telegram_bot")
 
 
@@ -38,6 +40,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     try:
         async with httpx.AsyncClient(timeout=10) as http:
             settings = (await http.get(f"{API}/settings")).json()
+            linked = settings["nudge"].get("telegram_chat_id")
+            if linked not in (None, chat_id):
+                log.warning("/start from chat %s refused, bot is linked to another chat", chat_id)
+                await update.message.reply_text(NOT_OWNER)
+                return
             settings["nudge"]["telegram_chat_id"] = chat_id
             (await http.put(f"{API}/settings", json=settings)).raise_for_status()
     except httpx.HTTPError:
@@ -49,7 +56,23 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     )
 
 
+async def is_owner(chat_id: int) -> bool:
+    """Only the chat linked via /start may create suggestions or post."""
+    async with httpx.AsyncClient(timeout=10) as http:
+        r = await http.get(f"{API}/settings")
+        r.raise_for_status()
+    return r.json()["nudge"].get("telegram_chat_id") == chat_id
+
+
 async def photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    try:
+        owner = await is_owner(update.effective_chat.id)
+    except httpx.HTTPError:
+        await update.message.reply_text(API_DOWN)
+        return
+    if not owner:
+        await update.message.reply_text(NOT_OWNER)
+        return
     await update.message.reply_text("Danke! Ich schreibe dir ein paar Vorschläge, einen Moment …")
     file = await update.message.photo[-1].get_file()
     data = bytes(await file.download_as_bytearray())
@@ -101,6 +124,14 @@ def outcome_text(posts: list[Post]) -> str:
 async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     suggestion_id = query.data.removeprefix(POST_CALLBACK_PREFIX)
+    try:
+        owner = await is_owner(update.effective_chat.id)
+    except httpx.HTTPError:
+        await query.answer(API_DOWN, show_alert=True)
+        return
+    if not owner:
+        await query.answer(NOT_OWNER, show_alert=True)
+        return
     await query.answer("Wird gepostet …")
     # Remove the button first so a double tap can't post twice.
     await query.edit_message_reply_markup(reply_markup=None)

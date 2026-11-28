@@ -117,7 +117,7 @@ def sales_items(day: date) -> list[ContextItem]:
         out.append(ContextItem(
             title=f"{WEEKDAY_DE[wd]}: {'mehr' if busier else 'weniger'} los als im Schnitt",
             summary=f"{label}An einem {WEEKDAY_DE[wd]} verkaufen wir im Schnitt "
-                    f"{abs(diff)} % {'mehr' if busier else 'weniger'} als an anderen Öffnungstagen.",
+                    f"{abs(diff)} % {'mehr' if busier else 'weniger'} als im Schnitt aller Öffnungstage.",
             relevance_hint="Volle Tage: früh posten, damit Gäste kommen. Ruhige Tage: ein Anreiz-Post kann helfen.",
             tags=["wochentag", WEEKDAY_DE[wd].lower()],
             date=day,

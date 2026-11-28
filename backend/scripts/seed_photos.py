@@ -6,7 +6,8 @@ Reads data/synthetic/photos.json and, for every photo marked usable:
 - copies data/synthetic/photos/<file> to MEDIA_DIR as menu-<menu_item_id>.jpg,
 - inserts a row into the `media` table (id = menu-<menu_item_id>, source = "upload"),
   so it shows up in GET /media and is served by GET /media/files/<name>,
-- inserts (menu_item_id -> media_id) into the `menu_photos` table.
+- inserts (menu_item_id -> media_id, publishable) into the `menu_photos` table.
+  publishable is 0 unless photos.json says the café owns the photo, so the publisher can refuse it.
 
 Idempotent: running it twice replaces the same rows. Photos marked "usable": false
 (e.g. watermarked) are skipped and removed from the DB if an earlier run added them.
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS menu_photos (
     menu_item_id TEXT NOT NULL,
     media_id TEXT NOT NULL,
     description TEXT NOT NULL,
+    publishable INTEGER NOT NULL,  -- 0 = rights unknown / not the café's photo: never post for real
     PRIMARY KEY (cafe_id, menu_item_id, media_id)
 );
 """
@@ -70,8 +72,9 @@ def seed() -> tuple[int, int]:
                 (media_id, db.CAFE_ID, filename, "upload", now),
             )
             conn.execute(
-                "INSERT OR REPLACE INTO menu_photos (cafe_id, menu_item_id, media_id, description) VALUES (?, ?, ?, ?)",
-                (db.CAFE_ID, item, media_id, p["description"]),
+                "INSERT OR REPLACE INTO menu_photos (cafe_id, menu_item_id, media_id, description, publishable) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (db.CAFE_ID, item, media_id, p["description"], int(p.get("publishable", False))),
             )
             seeded += 1
     return seeded, skipped

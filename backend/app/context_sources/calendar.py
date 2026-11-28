@@ -65,7 +65,7 @@ def holiday_items(day: date) -> list[ContextItem]:
             out.append(ContextItem(
                 title=f"Feiertag: {name}",
                 summary=f"{name} ist {when}, gesetzlicher Feiertag in Bayern.",
-                relevance_hint="Feiertage verändern, wann Gäste kommen. Öffnungszeiten vorher klar posten.",
+                relevance_hint="Feiertage verändern, wann und wie viele Gäste kommen.",
                 tags=["feiertag", "bayern"],
                 date=d,
             ))
