@@ -32,6 +32,12 @@ _EDIT_PROMPT = (
     "Add this English headline in clean, legible type: \"{headline}\". "
     f"No other text, no prices, no logos. {_KEEP_CENTRED}"
 )
+_PRODUCT_PROMPT = (
+    "Realistic food photograph for a small café menu: {prompt}. "
+    "Show exactly this item and nothing else on the plate or in the cup, matching the description. "
+    "Natural light, wooden table, shallow depth of field. "
+    "No text, no logos, no prices, no people, no hands."
+)
 _MOOD_PROMPT = (
     "Atmospheric photo for a small café in Nürnberg: {prompt}. "
     "No food, no drinks, no text, no logos, no recognisable people."
@@ -109,6 +115,22 @@ async def generate_mood_image(prompt: str) -> str:
         response = await client.images.generate(
             model=model,
             prompt=_MOOD_PROMPT.format(prompt=prompt),
+            size=OPENAI_SIZE,
+            quality=get_config().openai_image_quality,
+            output_format="jpeg",
+        )
+    except Exception as e:
+        raise ImageGenError(f"OpenAI image generation failed: {e}") from e
+    return _save_post_image(_decode(response))
+
+
+async def generate_product_image(prompt: str) -> str:
+    """An AI image of a menu item that has no owner photo. The prompt must come from the menu description."""
+    client, model = _openai()
+    try:
+        response = await client.images.generate(
+            model=model,
+            prompt=_PRODUCT_PROMPT.format(prompt=prompt),
             size=OPENAI_SIZE,
             quality=get_config().openai_image_quality,
             output_format="jpeg",

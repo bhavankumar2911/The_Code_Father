@@ -36,10 +36,11 @@ CLAUDE_DOWN = "Claude nicht erreichbar"
 # ---------- What Claude returns (internal, not part of the shared contract) ----------
 
 class _ImagePlan(BaseModel):
-    kind: Literal["owner_photo", "mood"]
+    kind: Literal["owner_photo", "product_ai", "mood"]
     photo_id: str | None = None
     headline: str
     mood_prompt: str | None = None
+    product_prompt: str | None = None
 
 
 class _Draft(BaseModel):
@@ -155,18 +156,25 @@ async def _make_image(
     if plan.kind == "owner_photo":
         photo = photos.get(plan.photo_id or "")
         if photo:
+            # The owner's photo is used as it is (cropped to 4:5). It is never repainted by AI.
             try:
-                name = await image_gen.edit_owner_photo(photo.path, plan.headline)
-                return f"/media/files/{name}", "owner_photo_ai_edited", photo.id
-            except (image_gen.ImageGenNotReady, image_gen.ImageGenError) as e:
-                log.info("Poster edit unavailable, using a plain crop: %s", e)
-    else:
+                return f"/media/files/{image_gen.crop_owner_photo(photo.path)}", "owner_photo", photo.id
+            except OSError:
+                log.warning("Could not crop photo %s", photo.id)
+        return "", "owner_photo", None
+    if plan.kind == "product_ai" and plan.product_prompt:
         try:
-            name = await image_gen.generate_mood_image(plan.mood_prompt or plan.headline)
+            name = await image_gen.generate_product_image(plan.product_prompt)
             return f"/media/files/{name}", "ai_generated", None
         except (image_gen.ImageGenNotReady, image_gen.ImageGenError) as e:
-            log.info("Mood image unavailable: %s", e)
-        photo = fallback
+            log.info("Product image unavailable: %s", e)
+        return "", "ai_generated", None
+    try:
+        name = await image_gen.generate_mood_image(plan.mood_prompt or plan.headline)
+        return f"/media/files/{name}", "ai_generated", None
+    except (image_gen.ImageGenNotReady, image_gen.ImageGenError) as e:
+        log.info("Mood image unavailable: %s", e)
+    photo = fallback
     if photo:
         try:
             return f"/media/files/{image_gen.crop_owner_photo(photo.path)}", "owner_photo", photo.id
@@ -244,10 +252,19 @@ def _next_id(current: Suggestion) -> str:
     return f"{root}-v{current.version + 1}-{uuid.uuid4().hex[:6]}"
 
 
-async def revise(current: Suggestion, instruction: str, regenerate_image: bool) -> Suggestion:
+async def revise(current: Suggestion, instruction: str, regenerate_image: bool, photo_id: str | None = None) -> Suggestion:
     version = {"id": _next_id(current), "version": current.version + 1, "parent_id": current.id}
     ctx = await build_context(current.date)
-    photos = _load_photos([current.source_photo_id or "", *_recent_photo_ids()])
+    photos = _load_photos([photo_id or "", current.source_photo_id or "", *_recent_photo_ids()])
+    if photo_id:
+        if not any(p.id == photo_id for p in photos):
+            raise ValueError(f"Photo {photo_id} was not found.")
+        regenerate_image = True
+        instruction = (
+            f"{instruction}\n"
+            f"The owner chose the photo with id {photo_id} for this post. Use image.kind = \"owner_photo\" "
+            f"with image.photo_id = \"{photo_id}\" and make the caption match what the photo shows."
+        )
     current_json = current.model_dump_json(
         include={"idea", "caption_de", "hashtags", "recommended_time", "rationale", "context_refs", "image_source", "source_photo_id"}
     )
