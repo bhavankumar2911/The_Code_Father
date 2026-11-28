@@ -1,17 +1,18 @@
 # Pre-PR review
 
-Reviewed: 09bd3c0e8bbd240e8be9a6c1921787e350a911cb
+Reviewed: c4a7973075259d2fd510008b183988ba32c4b550
 Date: 2026-11-28
-Verdict: BLOCK
+Verdict: PASS
 Reviewer: fresh subagent
 
 ## Findings
-- HIGH backend/app/config.py:26, .env.example:13-14, backend/requirements.txt: image provider switched from Gemini to OpenAI in P1-owned files; CLAUDE.md §2, §3, §5 and §7 still say Gemini. Needs P1 sign-off and a CLAUDE.md update.
-- HIGH backend/app/llm/generator.py:175,187: text-only suggestions return image_url="" with image_source="owner_photo", which is not true. meta.publish would send a bare PUBLIC_BASE_URL as the image (a real post fails and is stored as "failed"; DRY_RUN reports success). The schema has no "no image" value, so this needs P1, plus P5/P6 handling.
-- HIGH backend/app/llm/prompts.py:18-19: the grounding rule lets captions describe what is visible in owner photos, which goes beyond CLAUDE.md §0 rule 4 (facts only from the DailyContext).
-- HIGH backend/tests/test_smoke.py:8-11 (P1's file, not in the diff): the smoke test does not clear ANTHROPIC_API_KEY/OPENAI_API_KEY, so with a filled .env, pytest makes paid live calls and the len == 2 assertion can flake.
-- LOW backend/app/llm/generator.py:212: fewer than `count` suggestions from Claude is only logged, not surfaced.
-- LOW backend/app/llm/generator.py:33,189,261: "Claude nicht erreichbar" is also used for refusals, invalid output and max_tokens; the failed-revision note says "Fixture" although no fixture is involved.
-- LOW backend/app/config.py:26, backend/app/llm/image_gen.py:24: default model gpt-image-2 and the "size every GPT image model accepts" comment are not sourced in the code (both are listed in the installed openai SDK's model list and size docs).
-- LOW backend/app/llm/image_gen.py:37: "Nürnberg" is hardcoded in the mood prompt instead of cafe.city.
-- LOW backend/app/llm/generator.py:266-267: with regenerate_image=True, a product revision whose photo_id does not match drops the existing image and becomes text-only.
+- LOW CLAUDE.md:584 "a key-shaped string in any tracked file fails Basic CI" overstates the check: tools/basic-ci.mjs only knows Anthropic, old-style OpenAI, GitHub, AWS and private-key patterns. A Telegram, Meta or Google key outside the folders checks/all.mjs scans would pass.
+- LOW backend/tests/test_offline.py:29 `getattr(cfg, name.lower(), "")` passes when the field does not exist (GEMINI_API_KEY has no Config field), so a renamed key field would not be caught.
+- LOW backend/tests/test_offline.py:17 never reaches the patched socket.connect, because create_connection hits the patched getaddrinfo first. Only half of the guard is tested.
+- LOW backend/tests/conftest.py:48-62 does not patch connect_ex or UDP sendto, and on Windows an async connection to a literal IP bypasses it. Hostnames are still blocked. CI runs on ubuntu.
+- LOW frontend/README.md:7 and checks/all.mjs:77 still mention .env.local.example, which is not in the repo.
+- LOW CLAUDE.md:543 `grep NEXT_PUBLIC .env.example > frontend/.env.local` works in Git Bash only, not PowerShell.
+- LOW .github/workflows: pipeline.yml tests GitHub's merge preview on Node 22, basic-ci.yml tests the PR head on Node 20, so the two green checks do not describe the same tree.
+- LOW .github/workflows/pipeline.yml:14-16 cancel-in-progress is true (the kit has false); two quick pushes to main cancel the first run.
+
+Not verified by the reviewer: the backend tests under the new fixture (no venv on the reviewer's side). The author ran them: 58 passed. The workflows themselves have never run on GitHub; this PR is their first run.
