@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TheCodeFathers: The Social Media Person for Small Cafés</title>
+<style>
+  :root {
+    --bg: #1c1714;
+    --panel: #2a221d;
+    --ink: #f6efe7;
+    --muted: #bfae9f;
+    --accent: #e8a35c;
+    --accent-2: #8fc1a9;
+    --line: #4a3c33;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; }
+  .deck { height: 100%; position: relative; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 6vh 8vw; display: none;
+    flex-direction: column; justify-content: center; gap: 3vh; }
+  .slide.active { display: flex; }
+  .kicker { color: var(--accent); text-transform: uppercase; letter-spacing: .18em;
+    font-size: clamp(12px, 1.3vw, 18px); font-weight: 600; }
+  h1 { font-size: clamp(36px, 5.6vw, 84px); line-height: 1.05; font-weight: 750; }
+  h2 { font-size: clamp(28px, 3.8vw, 56px); line-height: 1.1; font-weight: 700; }
+  p, li { font-size: clamp(16px, 1.9vw, 28px); line-height: 1.45; color: var(--ink); }
+  .muted { color: var(--muted); }
+  .accent { color: var(--accent); }
+  ul { list-style: none; display: grid; gap: 1.4vh; }
+  li::before { content: "→ "; color: var(--accent); }
+  .grid { display: grid; gap: 2vw; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 2.4vh 1.6vw; display: flex; flex-direction: column; gap: 1vh; }
+  .card h3 { font-size: clamp(16px, 1.8vw, 26px); color: var(--accent); }
+  .card p { font-size: clamp(14px, 1.45vw, 21px); color: var(--muted); }
+  .big { font-size: clamp(48px, 7vw, 110px); font-weight: 800; color: var(--accent); line-height: 1; }
+  .quote { font-size: clamp(22px, 3vw, 44px); line-height: 1.3; font-style: italic;
+    border-left: 4px solid var(--accent); padding-left: 2vw; }
+  .flow { display: flex; align-items: stretch; gap: 1vw; }
+  .flow .card { flex: 1; }
+  .arrow { align-self: center; color: var(--accent); font-size: clamp(20px, 2.5vw, 36px); }
+  .fill { border: 2px dashed var(--accent); border-radius: 14px; padding: 2vh 1.6vw;
+    color: var(--accent); font-size: clamp(14px, 1.5vw, 22px); }
+  .fill::before { content: "Fill in before the pitch: "; font-weight: 700; }
+  .ok { color: var(--accent-2); font-weight: 700; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--panel);
+    padding: .1em .35em; border-radius: 6px; font-size: .9em; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 2vh 1.6vw; font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: clamp(12px, 1.3vw, 19px); line-height: 1.5; color: var(--ink); overflow: hidden; }
+  .footer { position: absolute; bottom: 2.5vh; left: 8vw; right: 8vw; display: flex;
+    justify-content: space-between; color: var(--muted); font-size: clamp(11px, 1vw, 15px); }
+  .progress { position: absolute; top: 0; left: 0; height: 4px; background: var(--accent);
+    transition: width .25s ease; }
+  .hint { opacity: .6; }
+  @media print {
+    .slide { display: flex !important; position: relative; height: 100vh; page-break-after: always; }
+    .footer .hint, .progress { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+  <div class="progress" id="progress"></div>
+
+  <!-- 1. Title -->
+  <section class="slide">
+    <div class="kicker">START Nuremberg Hackathon · 28 Nov 2026 · TheCodeFathers</div>
+    <h1>The social media person<br>for small cafés.</h1>
+    <p class="muted">The owner doesn't need a posting tool. He has Instagram.<br>
+      He needs someone who reminds him, has the ideas, and does the writing. We built that person.</p>
+  </section>
+
+  <!-- 2. Name the business -->
+  <section class="slide">
+    <div class="kicker">1 · Name the business</div>
+    <h2>A small café in Nürnberg.<br>The admin job: <span class="accent">keeping Instagram & Facebook alive.</span></h2>
+    <div class="grid g2">
+      <div class="card"><h3>The business</h3>
+        <div class="fill">real café name and who we spoke to</div>
+      </div>
+      <div class="card"><h3>What the owner told us</h3>
+        <div class="fill">the owner's answer to "why did you stop posting?" in their words</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. The problem -->
+  <section class="slide">
+    <div class="kicker">The problem</div>
+    <h2>Posting takes 30 seconds. That isn't the problem.</h2>
+    <div class="grid g4">
+      <div class="card"><h3>Remembering</h3><p>It's never urgent, so it never happens.</p></div>
+      <div class="card"><h3>Deciding</h3><p>What do I even post today?</p></div>
+      <div class="card"><h3>Writing</h3><p>A blank caption box at 10 pm.</p></div>
+      <div class="card"><h3>Keeping it up</h3><p>Posts end up months apart.</p></div>
+    </div>
+    <p class="muted">That evening job is the one we take off the owner.</p>
+  </section>
+
+  <!-- 4. What we built -->
+  <section class="slide">
+    <div class="kicker">What we built</div>
+    <h2>The owner's whole job: send one photo, tap ✅.</h2>
+    <div class="flow">
+      <div class="card"><h3>1 · Nudge</h3><p>Telegram at 09:00: <em>"Neuer Kuchen heute? Schick mir ein Foto. 📸"</em></p></div>
+      <div class="arrow">→</div>
+      <div class="card"><h3>2 · Context</h3><p>Calendar, weather, local news, trends, menu and sales for today.</p></div>
+      <div class="arrow">→</div>
+      <div class="card"><h3>3 · Suggestions</h3><p>3 ready posts in German, in the owner's voice, with hashtags and a time.</p></div>
+      <div class="arrow">→</div>
+      <div class="card"><h3>4 · Post</h3><p>Pick one or more, revise in free text, post to Instagram + Facebook.</p></div>
+    </div>
+  </section>
+
+  <!-- 5. Live demo -->
+  <section class="slide">
+    <div class="kicker">2 · Show the thing</div>
+    <h1>Live demo.</h1>
+    <ul>
+      <li>Telegram nudge arrives → owner sends a photo</li>
+      <li>Today's suggestions appear in the web app, each with "Warum heute?"</li>
+      <li>Select two, revise one: <em>"kürzer und wärmer"</em></li>
+      <li>Post to Instagram + Facebook</li>
+      <li>A comment comes in → a German reply is drafted for approval</li>
+    </ul>
+  </section>
+
+  <!-- 6. How we know it works -->
+  <section class="slide">
+    <div class="kicker">3 · Show how you know it works</div>
+    <h2>Nothing is done until the checks pass.</h2>
+    <div class="grid g2">
+      <pre>$ node checks/all.mjs
+Self-test: the checks can still fail
+Slop scan: no filler or unfinished markers
+Secret scan: no keys or tokens in the code
+JSON files: all fixtures parse
+<span class="ok">RESULT: all checks passed</span>
+
+$ pytest -q
+<span class="ok">20 passed</span></pre>
+      <ul>
+        <li>Captions may only state facts from today's context: no invented prices, hours or events</li>
+        <li>A failing data source falls back and says so (<code>degraded</code>), it never breaks the day</li>
+        <li>Nothing is shown as "scheduled" unless it will really be published</li>
+        <li>A hook re-runs the checks after every AI edit</li>
+      </ul>
+    </div>
+    <div class="fill">2–3 test cases the owner confirmed (rule → expected answer → who confirmed it)</div>
+  </section>
+
+  <!-- 7. What it saves -->
+  <section class="slide">
+    <div class="kicker">4 · Say what it saves</div>
+    <h2>Evenings back.</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Before</h3><div class="fill">how often the café posts today, and how long a post takes them</div></div>
+      <div class="card"><h3>With the helper</h3><p>One photo in the morning, one tap. Captions, hashtags and timing are done.</p></div>
+      <div class="card"><h3>Saved</h3><div class="fill">hours per week, from the owner's own numbers</div></div>
+    </div>
+  </section>
+
+  <!-- 8. Under the hood -->
+  <section class="slide">
+    <div class="kicker">Under the hood</div>
+    <h2>Context → Brain → Delivery</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Context</h3><p>Bavarian holidays, local events, Open-Meteo weather, local news and trends via LangChain, menu and sales.</p></div>
+      <div class="card"><h3>Brain</h3><p>Claude writes captions in the owner's voice. Gemini turns the owner's photo into a poster. Real dishes always use real photos.</p></div>
+      <div class="card"><h3>Delivery</h3><p>Next.js web app, Telegram bot, Meta Graph API for Instagram + Facebook, FastAPI + SQLite.</p></div>
+    </div>
+  </section>
+
+  <!-- 9. Honest scope -->
+  <section class="slide">
+    <div class="kicker">Honest scope</div>
+    <h2>What works today, and what's next.</h2>
+    <div class="grid g2">
+      <div class="card"><h3>Working</h3>
+        <div class="fill">tick what really ran in the demo: nudge, suggestions, revise, posting (real or dry run), comment replies</div>
+      </div>
+      <div class="card"><h3>Not in v1</h3>
+        <p>Google review replies, the weekly performance note, WhatsApp, POS integration.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Close -->
+  <section class="slide">
+    <div class="kicker">TheCodeFathers</div>
+    <p class="quote">"He doesn't need a posting tool. He has Instagram. He needs someone who reminds him, has the ideas, and does the writing."</p>
+    <h2 class="accent">We built that person.</h2>
+    <div class="fill">team names</div>
+  </section>
+
+  <div class="footer">
+    <span>TheCodeFathers · START Nuremberg Hackathon</span>
+    <span><span class="hint">← → or click · F for fullscreen · </span><span id="count"></span></span>
+  </div>
+</div>
+
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  const count = document.getElementById("count");
+  const progress = document.getElementById("progress");
+  let i = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), slides.length - 1);
+
+  function show(n) {
+    i = Math.min(Math.max(n, 0), slides.length - 1);
+    slides.forEach((s, k) => s.classList.toggle("active", k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    progress.style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, "", `#${i + 1}`);
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) show(i + 1);
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) show(i - 1);
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key.toLowerCase() === "f") {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+  });
+  document.getElementById("deck").addEventListener("click", (e) => {
+    show(e.clientX > window.innerWidth / 3 ? i + 1 : i - 1);
+  });
+  show(i);
+</script>
+</body>
+</html>
