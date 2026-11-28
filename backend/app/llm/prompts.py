@@ -27,14 +27,19 @@ Rules for every text:
 """
 
 IMAGE_RULES = """\
-Images:
-- Real products (cakes, drinks, dishes) are only shown with one of the owner's photos:
-  image.kind = "owner_photo" and image.photo_id = the id of the matching photo.
-- image.kind = "mood" only for mood and atmosphere (rain on the window, fairy lights, old town),
-  never for a product. Then image.mood_prompt = a short English image description without food, drinks,
-  text, logos or recognisable people.
-- Use each photo at most once per answer. If there are no photos, use "mood".
-- image.headline = 2 to 5 words in English for the poster, only facts from the context or the caption.
+Images (accuracy matters: the picture must show what the caption talks about):
+- If one of the owner's photos shows the product, use it: image.kind = "owner_photo" and
+  image.photo_id = the id of the matching photo. The photo is posted as it is, so the caption must match
+  what the photo really shows. Never pick a photo of a different product.
+- If the post is about a menu item that has NO photo, use image.kind = "product_ai" and write
+  image.product_prompt: a short English description of exactly that item, built only from its menu
+  entry (name, description, ingredients, how it is served). Do not add toppings, garnish, brands,
+  text or people that the menu entry does not mention.
+- image.kind = "mood" only for pure atmosphere without a product (rain on the window, fairy lights,
+  old town). Then image.mood_prompt = a short English description that matches today's real context
+  (weather, season, event), with no food, drinks, text, logos or recognisable people.
+- Use each photo at most once per answer. Prefer a real photo over an AI image whenever one fits.
+- image.headline = 2 to 5 words in English that sum up the post. It is not drawn on the picture.
 """
 
 

@@ -83,6 +83,8 @@ class GenerateSuggestionsRequest(BaseModel):
 class ReviseRequest(BaseModel):
     instruction: str = Field(min_length=1)
     regenerate_image: bool = False
+    # The owner picked this photo from the library for the post (a media id from GET /media).
+    photo_id: str | None = None
 
 
 # ---------- Settings ----------

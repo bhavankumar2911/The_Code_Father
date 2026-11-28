@@ -50,9 +50,9 @@ export function SuggestionsBoard() {
   }
 
   // The owner asked for a change: the new version is appended to that suggestion's version list.
-  async function revise(i: number, instruction: string, regenerateImage: boolean) {
+  async function revise(i: number, instruction: string, regenerateImage: boolean, photoId?: string) {
     if (!chains) return;
-    const revised = await reviseSuggestion(latest(chains[i]).id, instruction, regenerateImage);
+    const revised = await reviseSuggestion(latest(chains[i]).id, instruction, regenerateImage, photoId);
     setChains((prev) => prev && prev.map((c, j) => (j === i ? [...c, revised] : c)));
   }
 
@@ -110,7 +110,7 @@ export function SuggestionsBoard() {
             selected={selected.has(i)}
             active={i === active}
             onToggle={() => setSelected((s) => toggle(s, i))}
-            onRevise={(instruction, regenerateImage) => revise(i, instruction, regenerateImage)}
+            onRevise={(instruction, regenerateImage, photoId) => revise(i, instruction, regenerateImage, photoId)}
           />
         ))}
       </div>

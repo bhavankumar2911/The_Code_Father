@@ -83,7 +83,10 @@ def get_suggestion(suggestion_id: str) -> Suggestion:
 @router.post("/suggestions/{suggestion_id}/revise", response_model=Suggestion)
 async def revise_suggestion(suggestion_id: str, req: ReviseRequest) -> Suggestion:
     current = _load_suggestion(suggestion_id)
-    revised = await generator.revise(current, req.instruction, req.regenerate_image)
+    try:
+        revised = await generator.revise(current, req.instruction, req.regenerate_image, req.photo_id)
+    except ValueError as e:
+        raise HTTPException(404, str(e)) from None
     with db.connect() as conn:
         conn.execute(
             "INSERT INTO suggestions (id, batch_id, data) VALUES (?, ?, ?)",

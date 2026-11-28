@@ -50,6 +50,14 @@ export interface Settings {
   language: "de";
 }
 
+export interface MediaItem {
+  id: string;
+  filename: string;
+  url: string;
+  uploaded_at: string;
+  source: "upload" | "telegram" | "generated";
+}
+
 export interface Post {
   id: string;
   suggestion_id: string;

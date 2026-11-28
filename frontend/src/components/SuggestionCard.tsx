@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { USE_MOCKS } from "@/lib/api";
-import type { Suggestion } from "@/lib/types";
+import { useEffect, useState } from "react";
+import { USE_MOCKS, getPhotoLibrary, imageSrc } from "@/lib/api";
+import type { MediaItem, Suggestion } from "@/lib/types";
 import { PostImage } from "./PostImage";
 
 const IMAGE_SOURCE_LABEL: Record<Suggestion["image_source"], string> = {
@@ -23,7 +23,7 @@ interface Props {
   selected: boolean;
   active: boolean;
   onToggle: () => void;
-  onRevise: (instruction: string, regenerateImage: boolean) => Promise<void>;
+  onRevise: (instruction: string, regenerateImage: boolean, photoId?: string) => Promise<void>;
 }
 
 export function SuggestionCard({ versions, selected, active, onToggle, onRevise }: Props) {
@@ -35,6 +35,16 @@ export function SuggestionCard({ versions, selected, active, onToggle, onRevise 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justUpdated, setJustUpdated] = useState<Mode | null>(null);
+  const [library, setLibrary] = useState<MediaItem[] | null>(null);
+
+  // Load the owner's photo library the first time the image options are opened.
+  useEffect(() => {
+    if (modifying && mode === "image" && library === null) {
+      getPhotoLibrary()
+        .then(setLibrary)
+        .catch(() => setLibrary([]));
+    }
+  }, [modifying, mode, library]);
 
   const index = Math.min(shown ?? versions.length - 1, versions.length - 1);
   const s = versions[index];
@@ -46,13 +56,13 @@ export function SuggestionCard({ versions, selected, active, onToggle, onRevise 
     setHeart((h) => h + 1);
   }
 
-  async function apply(text: string) {
+  async function apply(text: string, photoId?: string) {
     const value = text.trim();
     if (!value || busy) return;
     setBusy(true);
     setError(null);
     try {
-      await onRevise(value, mode === "image");
+      await onRevise(value, mode === "image", photoId);
       setShown(null);
       setInstruction("");
       setModifying(false);
@@ -210,7 +220,28 @@ export function SuggestionCard({ versions, selected, active, onToggle, onRevise 
                     </button>
                   ))}
                 </div>
-                <p className="text-sm font-bold">{mode === "image" ? "How should the image change?" : "How should the text change?"}</p>
+                {mode === "image" && library && library.length > 0 && (
+                  <div>
+                    <p className="text-sm font-bold">Use one of your photos</p>
+                    <p className="mb-2 text-xs text-mocha">The photo is used as it is. The text is adjusted to match it.</p>
+                    <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                      {library.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          disabled={busy}
+                          onClick={() => apply(`Use my photo "${m.id.replace(/^menu-/, "")}"`, m.id)}
+                          aria-label={`Use photo ${m.id.replace(/^menu-/, "")}`}
+                          className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl ring-2 ring-sand transition active:scale-95 disabled:opacity-40"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={imageSrc(m.url)} alt="" className="h-full w-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <p className="text-sm font-bold">{mode === "image" ? "Or describe a new image" : "How should the text change?"}</p>
                 <div className="flex flex-wrap gap-2">
                   {CHIPS[mode].map((c) => (
                     <button
@@ -226,7 +257,7 @@ export function SuggestionCard({ versions, selected, active, onToggle, onRevise 
                 </div>
                 {USE_MOCKS && mode === "image" && (
                   <p className="rounded-xl bg-honey/25 px-3 py-2 text-xs">
-                    Demo mode: image edits are only simulated with a colour tweak. Real image changes need the backend.
+                    Demo mode: describing a new image is only simulated with a colour tweak. Picking your own photo works.
                   </p>
                 )}
                 <textarea
