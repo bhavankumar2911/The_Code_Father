@@ -156,9 +156,16 @@ def test_seed_photos_maps_menu_items_and_skips_watermarked(tmp_path, monkeypatch
     get_config.cache_clear()
 
 
-def test_seeded_demo_photos_are_not_publishable(tmp_path, monkeypatch):
+def test_publishable_follows_photos_json(tmp_path, monkeypatch):
+    import json
+
+    from app.config import SYNTHETIC_DIR
+
     test_seed_photos_maps_menu_items_and_skips_watermarked(tmp_path, monkeypatch)
     from app import db
 
+    doc = json.loads((SYNTHETIC_DIR / "photos.json").read_text(encoding="utf-8"))
+    expected = {p["menu_item_id"]: int(p["publishable"]) for p in doc["photos"] if p["usable"]}
     with db.connect() as conn:
-        assert conn.execute("SELECT count(*) FROM menu_photos WHERE publishable = 1").fetchone()[0] == 0
+        rows = conn.execute("SELECT menu_item_id, publishable FROM menu_photos").fetchall()
+    assert {r["menu_item_id"]: r["publishable"] for r in rows} == expected
